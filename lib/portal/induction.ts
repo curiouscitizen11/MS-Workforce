@@ -1,11 +1,9 @@
 /**
- * WHS induction v1.0.
- * Topics and the pass rule match the live quiz: all 3 critical questions
- * (1, 2 and 4) correct, and at least 7 of 8 overall.
- * The live answer wording was not in the website repo, so confirm the
- * option text against the current induction form before go-live.
+ * WHS induction v1.2.
+ * Pass: all 4 critical questions (1, 2, 4 and 8) correct, and at least 8 of 10.
  */
-export const INDUCTION_VERSION = "v1.0"
+export const INDUCTION_VERSION = "v1.2"
+export const INDUCTION_PASS_SCORE = 8
 
 export type QuizQuestion = {
   id: string
@@ -68,12 +66,12 @@ export const QUESTIONS: QuizQuestion[] = [
     id: "q5",
     critical: false,
     correctIndex: 2,
-    prompt: "What do you bring to every site unless you are told otherwise?",
+    prompt: "What is the PPE rule for boots, hi-vis and anything else the site needs?",
     options: [
       "Just a hi-vis shirt",
-      "Whatever is in the ute",
-      "Hard hat, steel cap boots, long pants, hi-vis clothing and safety glasses",
-      "Boots only. The builder supplies the rest",
+      "The site charges me for any PPE I am missing",
+      "I bring my own boots and hi-vis. They are checked at induction. MS Workforce supplies any missing or site-specific PPE free.",
+      "I buy any extra PPE myself",
     ],
   },
   {
@@ -91,18 +89,6 @@ export const QUESTIONS: QuizQuestion[] = [
   {
     id: "q7",
     critical: false,
-    correctIndex: 1,
-    prompt: "You are running late or cannot make it to site. What do you do?",
-    options: [
-      "Turn up when I can. No need to call",
-      "Call the site contact and MS Workforce as soon as I know",
-      "Message a workmate only",
-      "Wait until the morning of the shift",
-    ],
-  },
-  {
-    id: "q8",
-    critical: false,
     correctIndex: 3,
     prompt: "Someone is injured on site. What is your first step?",
     options: [
@@ -110,6 +96,42 @@ export const QUESTIONS: QuizQuestion[] = [
       "Keep working so the job stays on time",
       "Post about it after the shift",
       "Make sure it is safe to help, then get a first aider or call 000",
+    ],
+  },
+  {
+    id: "q8",
+    critical: true,
+    correctIndex: 1,
+    prompt: "You're asked to do a job that doesn't look safe. What do you do?",
+    options: [
+      "Keep going because I was told to",
+      "Stop. Don't do it. Tell my supervisor",
+      "Do it quickly so it's over sooner",
+      "Only stop if someone has already been hurt",
+    ],
+  },
+  {
+    id: "q9",
+    critical: false,
+    correctIndex: 2,
+    prompt: "You think something on site might be asbestos. What do you do?",
+    options: [
+      "Break it up and bag it",
+      "Sweep it up and keep working",
+      "Don't touch it, keep others away, and tell my supervisor",
+      "Wet it down and finish the job",
+    ],
+  },
+  {
+    id: "q10",
+    critical: false,
+    correctIndex: 1,
+    prompt: "You are running late or cannot make it to site. What do you do?",
+    options: [
+      "Turn up when I can. No need to call",
+      "Contact MS Workforce and the site supervisor before start time",
+      "Message a workmate only",
+      "Wait until the morning of the shift",
     ],
   },
 ]
@@ -132,5 +154,13 @@ export function scoreAnswers(answers: number[]): { score: number; critical: numb
     score += 1
     if (question.critical) critical += 1
   })
-  return { score, critical, pass: critical === 3 && score >= 7 }
+  const criticalNeeded = QUESTIONS.filter((question) => question.critical).length
+  return { score, critical, pass: critical === criticalNeeded && score >= INDUCTION_PASS_SCORE }
 }
+
+export const INDUCTION_RETRY =
+  "Review and try again. You need the safety-critical questions right, and at least " +
+  INDUCTION_PASS_SCORE +
+  " of " +
+  QUESTIONS.length +
+  "."
