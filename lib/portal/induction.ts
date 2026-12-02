@@ -70,7 +70,7 @@ export const QUESTIONS: QuizQuestion[] = [
     options: [
       "Just a hi-vis shirt",
       "The site charges me for any PPE I am missing",
-      "I bring my own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce. I never pay for PPE.",
+      "I bring my own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce.",
       "I buy any extra PPE myself",
     ],
   },
