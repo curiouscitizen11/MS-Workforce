@@ -197,7 +197,7 @@ describe("hours, privacy, induction and file links", () => {
     expect(asbestos.prompt + asbestos.options.join(" ")).not.toContain("MS Workforce")
     expect(QUESTIONS.filter((question) => question.critical).map((question) => question.id)).toEqual(["q1", "q2", "q4", "q8"])
     expect(ppe.options[ppe.correctIndex]).toBe(
-      "I bring my own boots and hi-vis. They are checked at induction. MS Workforce supplies any missing or site-specific PPE free.",
+      "I bring my own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce. I never pay for PPE.",
     )
     expect(late.options[late.correctIndex]).toBe("Contact MS Workforce and the site supervisor before start time")
     const text = JSON.stringify(QUESTIONS)
@@ -205,7 +205,7 @@ describe("hours, privacy, induction and file links", () => {
     expect(text).not.toMatch(/\b04\d{2}\b/)
     expect(text).not.toMatch(/\+61/)
     expect(WHAT_TO_BRING).toBe(
-      "Bring your own boots and hi-vis. They are checked at induction. MS Workforce supplies any missing or site-specific PPE free.",
+      "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce. You never pay for PPE.",
     )
     expect(WHAT_TO_BRING).not.toMatch(/\bMav\b/)
     expect(WHAT_TO_BRING).not.toMatch(/\b04\d{2}\b/)
