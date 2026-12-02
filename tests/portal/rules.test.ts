@@ -181,8 +181,21 @@ describe("hours, privacy, induction and file links", () => {
 
   it("states the current PPE and lateness answers, with no nickname or phone number", () => {
     const ppe = QUESTIONS.find((question) => question.id === "q5")
-    const late = QUESTIONS.find((question) => question.id === "q7")
-    if (!ppe || !late) throw new Error("quiz")
+    const late = QUESTIONS.find((question) => question.id === "q10")
+    const unsafe = QUESTIONS.find((question) => question.id === "q8")
+    const asbestos = QUESTIONS.find((question) => question.id === "q9")
+    if (!ppe || !late || !unsafe || !asbestos) throw new Error("quiz")
+    expect(QUESTIONS.map((question) => question.id)).toEqual(["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10"])
+    expect(unsafe.critical).toBe(true)
+    expect(unsafe.correctIndex).toBe(1)
+    expect(unsafe.prompt).toBe("You're asked to do a job that doesn't look safe. What do you do?")
+    expect(unsafe.options[1]).toBe("Stop. Don't do it. Tell my supervisor")
+    expect(unsafe.prompt + unsafe.options.join(" ")).not.toContain("MS Workforce")
+    expect(asbestos.critical).toBe(false)
+    expect(asbestos.correctIndex).toBe(2)
+    expect(asbestos.options[2]).toBe("Don't touch it, keep others away, and tell my supervisor")
+    expect(asbestos.prompt + asbestos.options.join(" ")).not.toContain("MS Workforce")
+    expect(QUESTIONS.filter((question) => question.critical).map((question) => question.id)).toEqual(["q1", "q2", "q4", "q8"])
     expect(ppe.options[ppe.correctIndex]).toBe(
       "I bring my own boots and hi-vis. They are checked at induction. MS Workforce supplies any missing or site-specific PPE free.",
     )
@@ -198,21 +211,21 @@ describe("hours, privacy, induction and file links", () => {
     expect(WHAT_TO_BRING).not.toMatch(/\b04\d{2}\b/)
   })
 
-  it("scores the induction the same way as the live quiz", () => {
+  it("scores the induction as 4 critical and at least 8 of 10", () => {
     const correct = QUESTIONS.map((question) => question.correctIndex)
-    expect(scoreAnswers(correct).pass).toBe(true)
-    const q2Wrong = [...correct]
-    q2Wrong[1] = correct[1] === 0 ? 1 : 0
-    expect(scoreAnswers(q2Wrong).pass).toBe(false)
-    const q3q5 = [...correct]
-    q3q5[2] = correct[2] === 0 ? 1 : 0
-    q3q5[4] = correct[4] === 0 ? 1 : 0
-    expect(scoreAnswers(q3q5).pass).toBe(false)
-    expect(scoreAnswers(q3q5).critical).toBe(3)
-    const q8 = [...correct]
-    q8[7] = correct[7] === 0 ? 1 : 0
-    expect(scoreAnswers(q8).pass).toBe(true)
-    expect(scoreAnswers(q8).score).toBe(7)
+    expect(scoreAnswers(correct)).toMatchObject({ pass: true, score: 10, critical: 4 })
+    const criticalWrong = [...correct]
+    criticalWrong[7] = correct[7] === 0 ? 1 : 0
+    expect(scoreAnswers(criticalWrong).pass).toBe(false)
+    expect(scoreAnswers(criticalWrong).critical).toBe(3)
+    const twoNonCritical = [...correct]
+    twoNonCritical[2] = correct[2] === 0 ? 1 : 0
+    twoNonCritical[4] = correct[4] === 0 ? 1 : 0
+    expect(scoreAnswers(twoNonCritical)).toMatchObject({ pass: true, score: 8, critical: 4 })
+    const threeNonCritical = [...twoNonCritical]
+    threeNonCritical[5] = correct[5] === 0 ? 1 : 0
+    expect(scoreAnswers(threeNonCritical).pass).toBe(false)
+    expect(scoreAnswers(threeNonCritical).score).toBe(7)
   })
 
   it("expires signed file links after five minutes", () => {

@@ -6,7 +6,7 @@ import { finishInduction } from "@/app/portal/actions"
 import { SignaturePad } from "@/components/portal/SignaturePad"
 import { fieldClass } from "@/components/portal/ui"
 import { INDUCTION_FITNESS_LINE } from "@/lib/portal/fitness"
-import type { PublicQuestion } from "@/lib/portal/induction"
+import { INDUCTION_RETRY, type PublicQuestion } from "@/lib/portal/induction"
 
 export function InductionForm({ questions, name }: { questions: PublicQuestion[]; name: string }) {
   const router = useRouter()
@@ -32,7 +32,7 @@ export function InductionForm({ questions, name }: { questions: PublicQuestion[]
         return
       }
       if (!result.pass) {
-        setFail("Review and try again. You need the safety-critical questions right, and at least 7 of 8.")
+        setFail(INDUCTION_RETRY)
         setAnswers([])
         setIndex(0)
         setSign(false)

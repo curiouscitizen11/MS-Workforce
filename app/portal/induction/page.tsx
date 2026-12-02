@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { InductionForm } from "@/components/portal/InductionForm"
 import { Heading } from "@/components/portal/ui"
 import { INDUCTION_FITNESS_LINE } from "@/lib/portal/fitness"
-import { INDUCTION_VERSION, publicQuiz } from "@/lib/portal/induction"
+import { INDUCTION_VERSION, QUESTIONS, publicQuiz } from "@/lib/portal/induction"
 import { requireUser } from "@/lib/portal/session"
 import Link from "next/link"
 
@@ -23,7 +23,7 @@ export default async function InductionPage() {
   if (worker.inductionPassed) {
     return (
       <div className="space-y-4">
-        <Heading kicker="Induction" title="You're done" text={"Passed " + worker.inductionPassed + " · score " + worker.inductionScore + "/8 · " + worker.inductionVersion} />
+        <Heading kicker="Induction" title="You're done" text={"Passed " + worker.inductionPassed + " · score " + worker.inductionScore + " of " + (worker.inductionVersion === INDUCTION_VERSION ? QUESTIONS.length : 8) + " · " + worker.inductionVersion} />
         <p className="text-sm leading-relaxed">{INDUCTION_FITNESS_LINE}</p>
         <Link href="/portal" className="pill pill-teal w-full">
           Back home

@@ -50,7 +50,7 @@ import { contactAsk, contactSentence } from "@/lib/portal/business-phone"
 import { olderThanDays, payWeek, timesheetIsSigned, timesheetReminder, weekContaining } from "@/lib/portal/pay"
 import { randomInt } from "crypto"
 import { newId, sha256 } from "@/lib/portal/id"
-import { INDUCTION_VERSION, scoreAnswers } from "@/lib/portal/induction"
+import { INDUCTION_VERSION, QUESTIONS, scoreAnswers } from "@/lib/portal/induction"
 import { BOOK_IP_MAX, BOOK_IP_WINDOW_MS, BOOK_REPEAT_MS, bookAlertBody, checkBookLabour, placementProperties, sameBookedRequest } from "@/lib/portal/book-labour"
 import { assertNotionPayloadSafe, offerNotionProperties, preferPayWeekProperty, timesheetNotionProperties, toNotionProperties, workerNotionProperties, writeNotionProperties } from "@/lib/portal/notion/map"
 import { toE164 } from "@/lib/portal/phone"
@@ -1106,7 +1106,7 @@ export async function submitInduction(
     version: INDUCTION_VERSION,
   })
   if (!result.pass) {
-    await audit(ctx, workerId, "induction-fail", workerId, result.score + "/8")
+    await audit(ctx, workerId, "induction-fail", workerId, result.score + "/" + QUESTIONS.length)
     return { ok: true as const, pass: false as const, needsSignature: false as const, score: result.score, critical: result.critical }
   }
   if (!input.typedName?.trim() || !input.signaturePng) {
@@ -1130,7 +1130,7 @@ export async function submitInduction(
     date: today,
   })
   await persistWorker(ctx, worker)
-  await audit(ctx, workerId, "induction-pass", workerId, result.score + "/8")
+  await audit(ctx, workerId, "induction-pass", workerId, result.score + "/" + QUESTIONS.length)
   return { ok: true as const, pass: true as const, needsSignature: false as const, score: result.score, critical: result.critical }
 }
 
