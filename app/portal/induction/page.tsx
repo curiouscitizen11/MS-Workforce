@@ -23,7 +23,7 @@ export default async function InductionPage() {
   if (worker.inductionPassed) {
     return (
       <div className="space-y-4">
-        <Heading kicker="Induction" title="You're done" text={"Passed " + worker.inductionPassed + " · score " + worker.inductionScore + " of " + (worker.inductionVersion === INDUCTION_VERSION ? QUESTIONS.length : 8) + " · " + worker.inductionVersion} />
+        <Heading kicker="Induction" title="You're done" text={"Passed " + worker.inductionPassed + " · score " + worker.inductionScore + " of " + (worker.inductionVersion === INDUCTION_VERSION ? QUESTIONS.length : 8)} />
         <p className="text-sm leading-relaxed">{INDUCTION_FITNESS_LINE}</p>
         <Link href="/portal" className="pill pill-teal w-full">
           Back home
@@ -33,7 +33,7 @@ export default async function InductionPage() {
   }
   return (
     <div className="space-y-4">
-      <Heading kicker="Induction" title={"Safety basics " + INDUCTION_VERSION} text="Read each question and tap the answer. You can try again." />
+      <Heading kicker="Induction" title="Safety basics" text="Read each question and tap the answer. You can try again." />
       <InductionForm questions={publicQuiz()} name={worker.name} />
     </div>
   )
