@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { adjustTimesheet, approveTimesheet, markTimesheetQueried } from "@/app/portal/actions"
+import { adjustTimesheet, approveTimesheet, confirmHoursByPhone, markTimesheetQueried } from "@/app/portal/actions"
 import { fieldClass } from "@/components/portal/ui"
 import { STANDARD_BREAK_MINUTES, parseTime } from "@/lib/portal/hours"
 
@@ -29,6 +29,7 @@ export function TimesheetAdmin({
   const [choice, setChoice] = useState<0 | 30>(breakMinutes === 0 ? 0 : STANDARD_BREAK_MINUTES)
   const [breakAt, setBreakAt] = useState(breakStart || "")
   const [error, setError] = useState("")
+  const [phoneNote, setPhoneNote] = useState("")
   const [pending, startTransition] = useTransition()
   const short = useMemo(() => {
     const startMin = parseTime(startValue)
@@ -40,6 +41,44 @@ export function TimesheetAdmin({
   const minutes = short && choice === 0 ? 0 : STANDARD_BREAK_MINUTES
 
   return (
+    <div className="space-y-3">
+      {status === "Awaiting sign-off" ? (
+        <form
+          className="space-y-3 rounded-2xl border border-navy/10 bg-white p-3"
+          data-testid="confirm-by-phone"
+          onSubmit={(event) => {
+            event.preventDefault()
+            const note = phoneNote.trim()
+            if (!note) {
+              setError("Add a short note about the phone call.")
+              return
+            }
+            startTransition(async () => {
+              const result = await confirmHoursByPhone(sheetId, note)
+              if (!result.ok) setError(result.error)
+              else router.refresh()
+            })
+          }}
+        >
+          <p className="text-sm font-semibold">Confirmed by phone</p>
+          <p className="text-sm text-navy/80">The supervisor was not on site. Add a short note from the call, then confirm.</p>
+          <label className="block text-sm font-semibold" htmlFor="phone-note">
+            Note
+            <input
+              id="phone-note"
+              aria-label="Phone note"
+              value={phoneNote}
+              maxLength={200}
+              placeholder="Spoke to the supervisor"
+              onChange={(event) => setPhoneNote(event.target.value)}
+              className={fieldClass}
+            />
+          </label>
+          <button className="pill pill-teal w-full" disabled={pending}>
+            {pending ? "Saving" : "Confirmed by phone"}
+          </button>
+        </form>
+      ) : null}
     <form
       className="space-y-3 rounded-2xl border border-navy/10 bg-white p-3"
       onSubmit={(event) => {
@@ -102,6 +141,8 @@ export function TimesheetAdmin({
       </button>
       {status === "Approved" ? (
         <p className="text-sm font-semibold">Approved for pay. The worker can&apos;t change these hours.</p>
+      ) : status === "Awaiting sign-off" ? (
+        <p className="text-sm font-semibold">Waiting for the site to confirm, or confirm by phone above.</p>
       ) : (
         <button
           type="button"
@@ -119,5 +160,6 @@ export function TimesheetAdmin({
         </button>
       )}
     </form>
+    </div>
   )
 }

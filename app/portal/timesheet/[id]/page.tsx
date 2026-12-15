@@ -48,9 +48,13 @@ export default async function SignedTimesheetPage({ params }: { params: { id: st
         title={
           sheet.status === "Approved"
             ? "Approved for pay. " + formatHours(sheet.totalHours) + " hours on " + formatDate(sheet.workDate) + "."
-            : sheet.signaturePng
-              ? "Waiting for MS Workforce to approve. " + formatHours(sheet.totalHours) + " hours on " + formatDate(sheet.workDate) + "."
-              : "Needs a supervisor signature. " + formatHours(sheet.totalHours) + " hours on " + formatDate(sheet.workDate) + "."
+            : sheet.status === "Awaiting sign-off"
+              ? "Awaiting sign-off. " + formatHours(sheet.totalHours) + " hours on " + formatDate(sheet.workDate) + "."
+              : sheet.status === "Confirmed by phone"
+                ? "Confirmed by phone. " + formatHours(sheet.totalHours) + " hours on " + formatDate(sheet.workDate) + "."
+                : sheet.signaturePng
+                  ? "Waiting for MS Workforce to approve. " + formatHours(sheet.totalHours) + " hours on " + formatDate(sheet.workDate) + "."
+                  : "Needs a supervisor signature. " + formatHours(sheet.totalHours) + " hours on " + formatDate(sheet.workDate) + "."
         }
         text={sheet.workerName + " · MS Workforce"}
       />
@@ -92,7 +96,15 @@ export default async function SignedTimesheetPage({ params }: { params: { id: st
           <img src={sheet.signaturePng} alt={"Signature of " + (sheet.supervisorName || "the supervisor")} className="mt-2 h-16 w-full rounded-md bg-[#0b1a2e] object-contain" />
         </section>
       ) : null}
-      {!sheet.signaturePng ? <p className="text-sm font-semibold">No supervisor signature</p> : null}
+      {sheet.status === "Awaiting sign-off" ? (
+        <p className="text-sm font-semibold">Supervisor not available{sheet.supervisorName ? ": " + sheet.supervisorName : ""}. The site contact is asked to confirm these hours on Thursday.</p>
+      ) : null}
+      {sheet.status === "Confirmed by phone" && sheet.phoneConfirmNote ? (
+        <p className="text-sm font-semibold">Phone note: {sheet.phoneConfirmNote}</p>
+      ) : null}
+      {!sheet.signaturePng && sheet.status !== "Awaiting sign-off" && sheet.status !== "Confirmed by phone" ? (
+        <p className="text-sm font-semibold">No supervisor signature</p>
+      ) : null}
       {worker.role !== "admin" && workerCanEditTimesheet(sheet.status) ? (
         <Link href="/portal/timesheet" className="pill pill-line-dark w-full">
           Change these hours
@@ -113,7 +125,7 @@ export default async function SignedTimesheetPage({ params }: { params: { id: st
           breakMinutes={sheet.breakMinutes}
           breakStart={sheet.breakStart}
           status={sheet.status}
-          signed={Boolean(sheet.signaturePng && sheet.supervisorName && sheet.supervisorEmail)}
+          signed={Boolean(sheet.signaturePng && sheet.supervisorName && sheet.supervisorEmail) || sheet.status === "Confirmed by phone"}
         />
       ) : null}
     </div>

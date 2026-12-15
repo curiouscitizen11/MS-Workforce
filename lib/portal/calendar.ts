@@ -71,7 +71,7 @@ export function sheetMark(shiftDate: string, today: string, sheet?: CalendarShee
   if (shiftDate > today) return "future"
   if (!sheet || sheet.status === "Draft") return "unsigned"
   if (sheet.status === "Approved") return "approved"
-  if (sheet.status === "Submitted") return "submitted"
+  if (sheet.status === "Submitted" || sheet.status === "Confirmed by phone") return "submitted"
   if (sheet.status === "Queried") return "queried"
   return "unsigned"
 }

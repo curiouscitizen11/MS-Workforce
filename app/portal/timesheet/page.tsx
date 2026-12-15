@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
 import { TimesheetForm } from "@/components/portal/TimesheetForm"
 import { WaitingForApproval } from "@/components/portal/Waiting"
-import { Heading } from "@/components/portal/ui"
+import { DemoBanner, Heading } from "@/components/portal/ui"
+import { isMock } from "@/lib/portal/config"
 import { formatDate, sydneyToday } from "@/lib/portal/dates"
 import { datesInWeek, weekContaining } from "@/lib/portal/pay"
 import { requireUser } from "@/lib/portal/session"
@@ -28,6 +29,7 @@ export default async function TimesheetPage() {
   const days = datesInWeek(week)
   return (
     <div className="space-y-4">
+      <DemoBanner mock={isMock()} />
       <Heading kicker="Hours" title="Log today's hours" text="Enter your times at the end of the day." />
       <TimesheetForm
         today={today}

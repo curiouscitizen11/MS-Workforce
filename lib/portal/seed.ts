@@ -1,9 +1,9 @@
 import { demoCardPng } from "@/lib/portal/demo-card"
 import { addDays, sydneyToday } from "@/lib/portal/dates"
-import { payWeek } from "@/lib/portal/pay"
+import { payWeek, weekContaining } from "@/lib/portal/pay"
 import { blankTickets, type Offer, type PortalDocument, type StoredBlob, type Timesheet, type Worker } from "@/lib/portal/types"
 
-export const SEED_VERSION = 5
+export const SEED_VERSION = 6
 
 export const WHAT_TO_BRING =
   "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce."
@@ -280,9 +280,69 @@ export function buildSeed(now = new Date()): SeedData {
       rateToWorker: "$42 an hour",
       createdBy: "w-mav",
     },
+    {
+      id: "offer-alex-late",
+      placementRef: "P-2026-021",
+      workerId: "w-alex",
+      suburb: "Manly",
+      siteName: "Manly fit-out",
+      siteContact: "Samira Cole",
+      shiftDate: addDays(today, -3),
+      status: "Accepted",
+      expiresAt: later,
+      sentAt: nowIso,
+      respondedAt: nowIso,
+      requiredTickets: ["whiteCard"],
+      expectedHours: 8,
+      startTime: "07:00",
+      roleName: "Labourer",
+      rateToWorker: "$42 an hour",
+      createdBy: "w-mav",
+    },
+    {
+      id: "offer-jordan-old",
+      placementRef: "P-2026-022",
+      workerId: "w-jordan",
+      suburb: "Artarmon",
+      siteName: "Artarmon slab",
+      siteContact: "Chris Hale",
+      shiftDate: addDays(today, -8),
+      status: "Accepted",
+      expiresAt: later,
+      sentAt: nowIso,
+      respondedAt: nowIso,
+      requiredTickets: ["whiteCard"],
+      expectedHours: 8,
+      startTime: "07:00",
+      roleName: "Labourer",
+      rateToWorker: "$42 an hour",
+      createdBy: "w-mav",
+    },
+    {
+      id: "offer-priya-away",
+      placementRef: "P-2026-023",
+      workerId: "w-priya",
+      suburb: "Parramatta",
+      siteName: "Parramatta blockwork",
+      siteContact: "Nina Brooks",
+      siteEmail: "site.parramatta@example.com",
+      shiftDate: addDays(today, -2),
+      status: "Accepted",
+      expiresAt: later,
+      sentAt: nowIso,
+      respondedAt: nowIso,
+      requiredTickets: ["whiteCard"],
+      expectedHours: 8,
+      startTime: "07:00",
+      roleName: "Trade assistant",
+      rateToWorker: "$42 an hour",
+      createdBy: "w-mav",
+    },
   ]
 
   const paid = payWeek(now)
+  const awayDay = addDays(today, -2)
+  const awayWeek = weekContaining(awayDay)
   const timesheets: Timesheet[] = [
     {
       id: "ts-sam-yest",
@@ -312,6 +372,29 @@ export function buildSeed(now = new Date()): SeedData {
       siteName: "Brookvale frame stage",
       suburb: "Brookvale",
       confirmationSentAt: nowIso,
+    },
+    {
+      id: "ts-priya-away",
+      workerId: "w-priya",
+      offerId: "offer-priya-away",
+      placementRef: "P-2026-023",
+      workDate: awayDay,
+      start: "07:00",
+      finish: "15:30",
+      breakMinutes: 30,
+      breakStart: "12:00",
+      totalHours: 8,
+      tasks: "Carrying materials",
+      incident: false,
+      status: "Awaiting sign-off",
+      supervisorName: "Nina Brooks",
+      source: "Portal",
+      workerName: "Priya Shah",
+      siteName: "Parramatta blockwork",
+      suburb: "Parramatta",
+      payWeek: awayWeek.label,
+      payDay: awayWeek.payDay,
+      afterCutoff: false,
     },
   ]
 

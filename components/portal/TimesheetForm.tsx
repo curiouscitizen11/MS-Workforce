@@ -64,6 +64,7 @@ type Payload = {
   supervisorConfirmed: boolean
   signaturePng: string
   signedHours: string
+  supervisorAway?: boolean
 }
 
 const QUEUE_KEY = "msw-timesheet-queue"
@@ -103,6 +104,10 @@ export function timesheetReadyToSubmit(state: TimesheetGate) {
   return state.hoursConfirmed && state.signatureConfirmed && Boolean(state.signature)
 }
 
+export function timesheetReadyToSaveAway(state: { hoursConfirmed: boolean; supervisorName: string }) {
+  return state.hoursConfirmed && Boolean(state.supervisorName.trim())
+}
+
 export function TimesheetForm({
   shifts,
   today,
@@ -138,6 +143,7 @@ export function TimesheetForm({
   const [roleNote, setRoleNote] = useState("")
   const [supervisorConfirmed, setSupervisorConfirmed] = useState(false)
   const [signature, setSignature] = useState<string | null>(null)
+  const [away, setAway] = useState(false)
   const [padKey, setPadKey] = useState(0)
   const [picker, setPicker] = useState<"start" | "finish" | "break" | "break-start" | null>(null)
   const [draft, setDraft] = useState("")
@@ -265,6 +271,7 @@ export function TimesheetForm({
     setRole(prior?.supervisorRole || next.signerRole || "Site supervisor")
     setSupervisorConfirmed(false)
     setSignature(null)
+    setAway(false)
     signedHours.current = prior?.signaturePng
       ? [prior.start, prior.finish, String(prior.breakMinutes), prior.breakStart || ""].join("|")
       : null
@@ -346,9 +353,34 @@ export function TimesheetForm({
     setSignatureConfirmed(false)
     setSupervisorConfirmed(false)
     setSignature(null)
+    setAway(false)
     setPadKey((key) => key + 1)
     signedHours.current = null
     setError("")
+  }
+
+  function awayPayload(): Payload | null {
+    if (!shift || !preview.ok || incident === null || !supervisorName.trim()) return null
+    return {
+      offerId: shift.id,
+      workDate: shift.workDate,
+      start,
+      finish,
+      breakMinutes,
+      breakStart: breakMinutes === 0 ? undefined : breakStart,
+      tasks: workDone.trim(),
+      incident,
+      incidentNote: incident ? incidentNote : undefined,
+      workerConfirmed: true,
+      supervisorEmail: "",
+      confirmUnusualHours: needsConfirm ? confirmUnusual : undefined,
+      supervisorName: supervisorName.trim(),
+      supervisorRole: "",
+      supervisorConfirmed: false,
+      signaturePng: "",
+      signedHours: "",
+      supervisorAway: true,
+    }
   }
 
   function payload(): Payload | null {
@@ -375,7 +407,9 @@ export function TimesheetForm({
     }
   }
 
-  const ready = timesheetReadyToSubmit({ hoursConfirmed, signatureConfirmed, signature })
+  const ready = away
+    ? timesheetReadyToSaveAway({ hoursConfirmed, supervisorName })
+    : timesheetReadyToSubmit({ hoursConfirmed, signatureConfirmed, signature })
 
   return (
     <form
@@ -385,6 +419,36 @@ export function TimesheetForm({
         event.preventDefault()
         if (locked) {
           setError("These hours are approved for pay.")
+          return
+        }
+        if (away) {
+          if (!supervisorName.trim()) {
+            setError("Type the supervisor's name.")
+            return
+          }
+          const awayBody = awayPayload()
+          if (!awayBody) {
+            setError("Confirm the hours first.")
+            return
+          }
+          startTransition(async () => {
+            try {
+              const result = await lodgeTimesheet(awayBody)
+              if (!result.ok) {
+                setError(result.error)
+                return
+              }
+              window.localStorage.removeItem(DRAFT_KEY)
+              router.push("/portal/timesheet/" + result.id)
+              router.refresh()
+            } catch {
+              const existing = JSON.parse(window.localStorage.getItem(QUEUE_KEY) || "[]") as Payload[]
+              existing.push(awayBody)
+              window.localStorage.setItem(QUEUE_KEY, JSON.stringify(existing))
+              setQueued("Saved on this phone. It will send when you have signal.")
+              setError("")
+            }
+          })
           return
         }
         if (!ready) {
@@ -559,7 +623,33 @@ export function TimesheetForm({
           </button>
         </>
       )}
-      {hoursConfirmed && !locked ? (
+      {hoursConfirmed && !locked && away ? (
+        <section className="space-y-3" data-testid="supervisor-away">
+          <div className="flex justify-end">
+            <button type="button" className="min-h-12 px-3 text-sm font-semibold text-teal-600" onClick={editHours}>
+              Edit hours
+            </button>
+          </div>
+          <p className="text-sm">
+            No one is on site to sign. Type the supervisor&apos;s name. The hours are saved as Awaiting sign-off, and the site contact is asked to confirm them in Thursday&apos;s email.
+          </p>
+          <label className="block text-sm font-semibold" htmlFor="away-name">
+            Supervisor name
+            <input id="away-name" className={fieldClass} value={supervisorName} onChange={(event) => setSupervisorName(event.target.value)} />
+          </label>
+          <button
+            type="button"
+            className="min-h-12 px-1 text-sm font-semibold text-teal-600 underline"
+            onClick={() => {
+              setAway(false)
+              setError("")
+            }}
+          >
+            The supervisor can sign
+          </button>
+        </section>
+      ) : null}
+      {hoursConfirmed && !locked && !away ? (
         <section className="space-y-3" data-testid="signature-section">
           <div className="flex justify-end">
             <button type="button" className="min-h-12 px-3 text-sm font-semibold text-teal-600" onClick={editHours}>
@@ -567,6 +657,17 @@ export function TimesheetForm({
             </button>
           </div>
           <p className="text-sm">Hand the phone to your site supervisor to sign.</p>
+          <button
+            type="button"
+            className="min-h-12 px-1 text-left text-sm font-semibold text-teal-600 underline"
+            onClick={() => {
+              setAway(true)
+              setError("")
+              if (!supervisorName.trim() && shift?.signer) setSupervisorName(shift.signer)
+            }}
+          >
+            Supervisor not available
+          </button>
           {signatureConfirmed ? (
             <p className="rounded-2xl bg-white px-3 py-3 text-sm font-semibold" data-testid="signature-locked">
               Signature confirmed for {supervisorName || "the supervisor"}.
@@ -618,7 +719,7 @@ export function TimesheetForm({
       ) : null}
       {locked ? null : (
         <button className="pill pill-teal w-full" data-testid="submit-timesheet" disabled={!ready || pending}>
-          {pending ? "Sending" : "Submit timesheet"}
+          {pending ? "Sending" : away ? "Save as awaiting sign-off" : "Submit timesheet"}
         </button>
       )}
     </form>
