@@ -1,6 +1,11 @@
 import { test, expect, type Page } from "@playwright/test"
 import { bookingSlot, flowEmail, flowMobile, formAlert, readDemoCode } from "./login"
 
+function shiftDate(isoDate: string, days: number) {
+  const [year, month, day] = isoDate.split("-").map(Number)
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
+}
+
 async function drawSignature(page: Page, pad: ReturnType<Page["getByLabel"]>) {
   // The site scrolls smoothly. On iPhone the pad starts under the bottom bar, so wait until it is clear.
   await pad.evaluate((node) => node.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }))
@@ -84,11 +89,13 @@ test.describe("demo flows", { tag: "@smoke" }, () => {
     await page.waitForTimeout(3200)
     await page.getByRole("button", { name: "Send request" }).click()
     await expect(formAlert(page)).toContainText(/today or later/i)
-    await page.locator("#start-date").fill("2026-12-10")
-    await page.locator("#end-date").fill("2026-12-01")
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())
+    const start = shiftDate(today, 1)
+    await page.locator("#start-date").fill(start)
+    await page.locator("#end-date").fill(today)
     await page.getByRole("button", { name: "Send request" }).click()
     await expect(formAlert(page)).toContainText(/end date/i)
-    await page.locator("#end-date").fill("2026-12-12")
+    await page.locator("#end-date").fill(shiftDate(start, 2))
     await page.getByRole("button", { name: "Send request" }).click()
     const thanks = page.getByText(/we've got your request/i)
     await expect(thanks).toBeVisible()
