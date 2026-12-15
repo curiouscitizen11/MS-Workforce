@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test"
+import { addDays, sydneyToday } from "../lib/portal/dates"
 import { bookingSlot, flowEmail, flowMobile, formAlert, readDemoCode } from "./login"
 
 async function drawSignature(page: Page, pad: ReturnType<Page["getByLabel"]>) {
@@ -84,11 +85,12 @@ test.describe("demo flows", { tag: "@smoke" }, () => {
     await page.waitForTimeout(3200)
     await page.getByRole("button", { name: "Send request" }).click()
     await expect(formAlert(page)).toContainText(/today or later/i)
-    await page.locator("#start-date").fill("2026-12-10")
-    await page.locator("#end-date").fill("2026-12-01")
+    const today = sydneyToday()
+    await page.locator("#start-date").fill(addDays(today, 10))
+    await page.locator("#end-date").fill(addDays(today, 2))
     await page.getByRole("button", { name: "Send request" }).click()
     await expect(formAlert(page)).toContainText(/end date/i)
-    await page.locator("#end-date").fill("2026-12-12")
+    await page.locator("#end-date").fill(addDays(today, 12))
     await page.getByRole("button", { name: "Send request" }).click()
     const thanks = page.getByText(/we've got your request/i)
     await expect(thanks).toBeVisible()
