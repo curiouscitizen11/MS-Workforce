@@ -34,9 +34,8 @@ export function BookLabourForm() {
     return (
       <div className="portal-panel space-y-3">
         <p className="text-sm leading-relaxed">
-          Thanks, {name.trim()}, we&apos;ve got your request. We&apos;ll call you on {phone.trim()} to confirm the details, availability and rates. Replies within one business hour, Mon–Fri, 6am–5pm.
+          Thanks, {name.trim()}, we&apos;ve got your request. We&apos;ll call you on {phone.trim()} to confirm the details, availability and rates. We reply within one business hour, Monday to Friday, 6am–5pm (Sydney time).
         </p>
-        <p className="text-sm leading-relaxed">Want to book again or track requests? A client login is coming.</p>
       </div>
     )
   }

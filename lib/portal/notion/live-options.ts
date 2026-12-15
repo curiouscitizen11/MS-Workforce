@@ -224,6 +224,7 @@ const FIELD_OVERRIDE: Record<string, Record<string, string>> = {
   "Approver role": { "Other, please explain": "Other" },
   "Heard about us": { "Other, please explain": "Other" },
   "Roles requested": { "Other, please explain": "Other" },
+  "Roles of interest": { "Other": "Other " + EN + " please explain" },
 }
 
 export function toLiveOption(value: string, field: string) {

@@ -77,10 +77,10 @@ export function assessTicket(ticket: TicketInput, checkDate: string): TicketAsse
 
   if (ticket.type === "whiteCard") {
     if (marked || (held && past)) {
-      return { type: ticket.type, label, validity: "expired", daysUntilExpiry: days, message: "White card is expired" }
+      return { type: ticket.type, label, validity: "expired", daysUntilExpiry: days, message: "White Card is expired" }
     }
     if (!held) {
-      return { type: ticket.type, label, validity: "missing", daysUntilExpiry: null, message: "White card is missing" }
+      return { type: ticket.type, label, validity: "missing", daysUntilExpiry: null, message: "White Card is missing" }
     }
   } else if (marked || (held && past)) {
     return { type: ticket.type, label, validity: "expired", daysUntilExpiry: days, message: label + " is expired" }

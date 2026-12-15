@@ -13,12 +13,12 @@ export const BOOKING_STEPS = [
 ] as const;
 
 export const RATE_LINES = [
-  "The client rate covers the worker's pay, super, workers compensation cover, payroll on-costs and our margin.",
+  "The client rate will cover the worker's pay, super, workers compensation cover, payroll on-costs and our margin.",
   "Exact quotes stay on the booking form, by email, or when you call.",
   "We do not publish charge-out rates.",
 ] as const;
 
 export const WORKER_PAY_LINES = [
-  "Casual employees are paid the relevant Fair Work award rate plus casual loading, plus super.",
+  "Casual employees are paid at least the relevant Fair Work award rate, including casual loading, plus super.",
   "White Card is required for construction sites.",
 ] as const;

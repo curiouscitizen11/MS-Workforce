@@ -21,7 +21,7 @@ export default async function AdminOffersPage() {
   const names = new Map((await store.workers.all()).map((worker) => [worker.id, worker.name]))
   return (
     <div className="space-y-4">
-      <Heading kicker="Offers" title="Send a shift" text="White card is always required. DO NOT BOOK workers are skipped." />
+      <Heading kicker="Offers" title="Send a shift" text="White Card is always required. DO NOT BOOK workers are skipped." />
       <OfferComposer workers={workers} />
       <h2 className="text-sm font-semibold">Who answered</h2>
       <ul className="space-y-2">

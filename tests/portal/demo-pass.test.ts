@@ -15,7 +15,7 @@ import {
   type Ctx,
 } from "@/lib/portal/services"
 import { createMemoryStore } from "@/lib/portal/store"
-import { DRIVER_ROLES, LABOUR_ROLES, PLANT_ROLES } from "@/lib/portal/types"
+import { DRIVER_ROLES, LABOUR_ROLES, OTHER_ROLE, PLANT_ROLES } from "@/lib/portal/types"
 
 const NOW = new Date("2026-11-24T01:00:00.000Z")
 const WORKER = (n: number) => "msworkforce.ops+worker" + n + "@mail.grokbot.com"
@@ -52,7 +52,7 @@ const workers = [
   { n: 4, name: "Dan Petrov", mobile: "0499 100 004", suburb: "Mona Vale", roles: [PLANT_ROLES[6]], licence: "LF" },
   { n: 5, name: "Eva Rossi", mobile: "0499 100 005", suburb: "Narrabeen", roles: [DRIVER_ROLES[1]], licence: "HR" },
   { n: 6, name: "Finn Clarke", mobile: "0499 100 006", suburb: "Collaroy", roles: [DRIVER_ROLES[2]], licence: "HC" },
-  { n: 7, name: "Gia Patel", mobile: "0499 100 007", suburb: "Freshwater", roles: [LABOUR_ROLES[3], "Other, please explain"], licence: "" },
+  { n: 7, name: "Gia Patel", mobile: "0499 100 007", suburb: "Freshwater", roles: [LABOUR_ROLES[3], OTHER_ROLE], licence: "" },
   { n: 8, name: "Hugo Berg", mobile: "0499 100 008", suburb: "Curl Curl", roles: [PLANT_ROLES[1], DRIVER_ROLES[0]], licence: "Bobcat VOC" },
   { n: 9, name: "Ivy Chen", mobile: "0499 100 009", suburb: "Allambie", roles: [LABOUR_ROLES[0], PLANT_ROLES[2]], licence: "Roller" },
   { n: 10, name: "Jo Nguyen-Smith", mobile: "0499 100 010", suburb: "Beacon Hill", roles: [LABOUR_ROLES[0]], licence: "" },
@@ -88,7 +88,7 @@ describe("demo sign-ups, bookings and codes", () => {
       const queued = (await ctx.store.outbox.all()).filter((item) => item.kind === "workers").at(-1)
       const props = (queued?.payload as { properties: Record<string, unknown> }).properties
       expect(props["Roles of interest"]).toEqual(
-        person.roles.map((role) => (role === "Other, please explain" ? "Other – please explain" : role)),
+        person.roles.map((role) => (role === OTHER_ROLE ? "Other – please explain" : role)),
       )
       if (person.licence) expect(String(props.Notes)).toContain("Licence or ticket held: " + person.licence)
       expect(queued?.status).toBe("skipped-mock")

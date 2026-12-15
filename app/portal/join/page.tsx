@@ -4,7 +4,7 @@ import { Heading } from "@/components/portal/ui"
 import { readInviteToken } from "@/lib/portal/invite"
 import { formatAuMobile } from "@/lib/portal/phone"
 
-export const metadata: Metadata = { title: "Join MS Workforce" }
+export const metadata: Metadata = { title: { absolute: "Join MS Workforce" } }
 
 export default async function JoinPage({ searchParams }: { searchParams: { invite?: string | string[] } }) {
   const query = await Promise.resolve(searchParams)
