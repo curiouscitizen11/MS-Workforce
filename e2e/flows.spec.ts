@@ -26,6 +26,18 @@ async function padIsClear(page: Page, pad: ReturnType<Page["getByLabel"]>) {
   return box.y >= 56 && box.y + 48 <= bottom
 }
 
+/** A calendar day in Sydney, offset from today. Book labour rejects any start before today. */
+function sydneyDay(offset: number) {
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Australia/Sydney",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date())
+  const [year, month, day] = today.split("-").map(Number)
+  return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10)
+}
+
 test.describe("demo flows", { tag: "@smoke" }, () => {
   test.beforeEach(({}, info) => {
     test.skip(info.project.name === "desktop", "desktop checks layout; the flows run on phone, Android, Safari and Firefox")
@@ -84,11 +96,11 @@ test.describe("demo flows", { tag: "@smoke" }, () => {
     await page.waitForTimeout(3200)
     await page.getByRole("button", { name: "Send request" }).click()
     await expect(formAlert(page)).toContainText(/today or later/i)
-    await page.locator("#start-date").fill("2026-12-10")
-    await page.locator("#end-date").fill("2026-12-01")
+    await page.locator("#start-date").fill(sydneyDay(10))
+    await page.locator("#end-date").fill(sydneyDay(3))
     await page.getByRole("button", { name: "Send request" }).click()
     await expect(formAlert(page)).toContainText(/end date/i)
-    await page.locator("#end-date").fill("2026-12-12")
+    await page.locator("#end-date").fill(sydneyDay(12))
     await page.getByRole("button", { name: "Send request" }).click()
     const thanks = page.getByText(/we've got your request/i)
     await expect(thanks).toBeVisible()
