@@ -92,7 +92,7 @@ test.describe("demo flows", { tag: "@smoke" }, () => {
     await page.getByRole("button", { name: "Send request" }).click()
     const thanks = page.getByText(/we've got your request/i)
     await expect(thanks).toBeVisible()
-    await expect(thanks).toContainText("Replies within one business hour, Mon–Fri, 6am–5pm.")
+    await expect(thanks).toContainText("We reply within one business hour, Monday to Friday, 6am–5pm (Sydney time).")
   })
 
   test.describe("signed in as Sam", () => {

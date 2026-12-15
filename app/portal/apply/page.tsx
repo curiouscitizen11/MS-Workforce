@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { JoinForm } from "@/components/portal/JoinForm"
 import { Heading } from "@/components/portal/ui"
 
-export const metadata: Metadata = { title: "Join MS Workforce" }
+export const metadata: Metadata = { title: { absolute: "Join MS Workforce" } }
 
 export default function ApplyPage() {
   return (
