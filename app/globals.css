@@ -371,6 +371,7 @@ body:has(.portal-root) .site-chrome-main {
   font-size: 0.875rem;
   line-height: 1.5;
   font-weight: 600;
+  white-space: nowrap;
 }
 .portal-root .portal-chip-ok { background: var(--p-ok-bg); color: var(--p-ok-text); }
 .portal-root .portal-chip-pending { background: var(--p-button); color: var(--p-button-text); }
@@ -378,6 +379,10 @@ body:has(.portal-root) .site-chrome-main {
 .portal-root .portal-chip-restricted { background: var(--p-bad-bg); color: var(--p-bad-text); }
 .portal-root .portal-chip-do-not-book { background: var(--p-bad-bg); color: var(--p-bad-text); }
 .portal-root .portal-chip-neutral { background: var(--p-card); color: var(--p-text); border: 1px solid var(--p-border); }
+.portal-root .portal-chip-expired { background: var(--p-bad-bg); color: var(--p-bad-text); }
+.portal-root .portal-chip-soon { background: var(--p-warn-bg); color: var(--p-warn-text); }
+.portal-root .portal-chip-later { background: #134e4a; color: #ccfbf1; }
+.portal-root[data-theme="light"] .portal-chip-later { background: #ccfbf1; color: #115e59; }
 .portal-root .portal-choice {
   border-color: #5d728c;
   background: transparent;

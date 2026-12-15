@@ -15,6 +15,38 @@ export function addDays(isoDate: string, days: number): string {
   return utc.toISOString().slice(0, 10)
 }
 
+/** Calendar months, clamped to the last real day. 29 Feb plus 12 months is 28 Feb. */
+export function addMonths(isoDate: string, months: number): string {
+  const parsed = parseCalendarDate(isoDate)
+  if (!parsed) return isoDate
+  const [year, month, day] = parsed.split("-").map(Number)
+  const index = month - 1 + months
+  const nextYear = year + Math.floor(index / 12)
+  const nextMonth = ((index % 12) + 12) % 12
+  const lastDay = new Date(Date.UTC(nextYear, nextMonth + 1, 0)).getUTCDate()
+  const nextDay = Math.min(day, lastDay)
+  return (
+    String(nextYear) +
+    "-" +
+    String(nextMonth + 1).padStart(2, "0") +
+    "-" +
+    String(nextDay).padStart(2, "0")
+  )
+}
+
+/** Day month year, for example 25 Dec 2026. */
+export function formatAuDate(isoDate: string): string {
+  const parsed = parseCalendarDate(isoDate)
+  if (!parsed) return isoDate
+  const [year, month, day] = parsed.split("-").map(Number)
+  return new Intl.DateTimeFormat("en-AU", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, day)))
+}
+
 export function daysBetween(fromIso: string, toIso: string): number {
   const from = Date.parse(fromIso + "T00:00:00Z")
   const to = Date.parse(toIso + "T00:00:00Z")

@@ -302,6 +302,10 @@ export type Worker = {
   vevoConsent?: boolean
   visaSubclass?: string
   visaConditions?: string
+  /** Plain-English visa type, such as "Student visa (subclass 500)". Not a grant number. */
+  visaType?: string
+  /** Plain-English work limit, such as "48 hrs per fortnight during study terms" or "No limit". */
+  workLimitation?: string
   visaExpiry?: string
   vevoResult?: string
   vevoCheckedOn?: string
