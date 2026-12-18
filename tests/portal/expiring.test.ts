@@ -18,9 +18,10 @@ import {
   optionalVisaExpiry,
   optionalVisaField,
   weeklyTicketCheckBody,
+  optionalWorkLimitation,
+  VISA_CONDITIONS_PROPERTY,
   VISA_EXPIRY_PROPERTY,
   VISA_TYPE_PROPERTY,
-  WORK_LIMITATION_PROPERTY,
 } from "@/lib/portal/expiring"
 import { createNotify } from "@/lib/portal/notify"
 import { runReminders, type Ctx } from "@/lib/portal/services"
@@ -90,19 +91,19 @@ describe("expiry date maths", () => {
       ],
       TODAY,
     )
-    expect(listed.map((row) => row.item)).toEqual(["White card"])
+    expect(listed.map((row) => row.item)).toEqual(["White Card"])
     expect(listed.some((row) => row.item === "Visa")).toBe(false)
     expect(JSON.stringify(listed)).not.toContain("482")
     expect(JSON.stringify(listed)).not.toContain("WC-9999")
   })
 
-  it("reads visa type and work limitation when they are present, and skips them when they are missing", () => {
+  it("reads visa type and Visa conditions when they are present, and skips them when they are missing", () => {
     expect(VISA_TYPE_PROPERTY).toBe("Visa type")
-    expect(WORK_LIMITATION_PROPERTY).toBe("Work limitation")
+    expect(VISA_CONDITIONS_PROPERTY).toBe("Visa conditions")
     expect(optionalVisaField({ property: VISA_TYPE_PROPERTY })).toBeNull()
     expect(optionalVisaField({ property: VISA_TYPE_PROPERTY, direct: "" })).toBeNull()
     expect(optionalVisaField({ property: VISA_TYPE_PROPERTY, notionProperties: { Name: "Priya Shah" } })).toBeNull()
-    expect(optionalVisaField({ property: WORK_LIMITATION_PROPERTY, notionProperties: { [VISA_TYPE_PROPERTY]: { select: { name: "Student (500)" } } } })).toBeNull()
+    expect(optionalWorkLimitation({ notionProperties: { [VISA_TYPE_PROPERTY]: { select: { name: "Student (500)" } } } })).toBeNull()
     expect(
       optionalVisaField({
         property: VISA_TYPE_PROPERTY,
@@ -110,17 +111,30 @@ describe("expiry date maths", () => {
       }),
     ).toBe("Student (500)")
     expect(
-      optionalVisaField({
-        property: WORK_LIMITATION_PROPERTY,
+      optionalWorkLimitation({
         notionProperties: {
-          [WORK_LIMITATION_PROPERTY]: { rich_text: [{ plain_text: "48 hrs per fortnight during study terms" }] },
+          [VISA_CONDITIONS_PROPERTY]: { rich_text: [{ plain_text: "48 hrs per fortnight during study terms" }] },
         },
       }),
     ).toBe("48 hrs per fortnight during study terms")
+    expect(
+      optionalWorkLimitation({
+        notionProperties: {
+          [VISA_CONDITIONS_PROPERTY]: { rich_text: [{ plain_text: "48 hrs per fortnight during study terms" }] },
+          "Work limitation": { rich_text: [{ plain_text: "Max 6 months with one employer" }] },
+        },
+      }),
+    ).toBe("48 hrs per fortnight during study terms")
+    expect(
+      optionalWorkLimitation({
+        notionProperties: { "Work limitation": { rich_text: [{ plain_text: "Max 6 months with one employer" }] } },
+      }),
+    ).toBe("Max 6 months with one employer")
     expect(optionalVisaField({ property: VISA_TYPE_PROPERTY, direct: "Temporary skill shortage" })).toBe("Temporary skill shortage")
     expect(optionalVisaField({ property: VISA_TYPE_PROPERTY, direct: "1234567890123" })).toBeNull()
     expect(optionalVisaField({ property: VISA_TYPE_PROPERTY, direct: "E1234567" })).toBeNull()
-    expect(optionalVisaField({ property: WORK_LIMITATION_PROPERTY, direct: "TFN 123 456 789" })).toBeNull()
+    expect(optionalWorkLimitation({ visaConditions: "TFN 123 456 789" })).toBeNull()
+    expect(optionalWorkLimitation({ visaConditions: "482" })).toBeNull()
     expect(hasWorkLimit(null)).toBe(false)
     expect(hasWorkLimit("")).toBe(false)
     expect(hasWorkLimit("No limit")).toBe(false)
@@ -135,7 +149,7 @@ describe("expiry date maths", () => {
           visaSubclass: "482",
           visaExpiry: "2027-01-02",
           visaType: "Student visa (subclass 500)",
-          workLimitation: "48 hrs per fortnight during study terms",
+          visaConditions: "48 hrs per fortnight during study terms",
           passport: { ciphertext: "secret-passport", country: "India", collectedAt: "2026-01-01T00:00:00.000Z" },
           tickets: { ...blankTickets(), whiteCard: { status: "Yes, I have it", number: "WC-1", expiry: "2027-06-01" } },
         }),
@@ -143,7 +157,7 @@ describe("expiry date maths", () => {
           id: "w-sam",
           name: "Sam Lee",
           visaType: "Citizen",
-          workLimitation: "No limit",
+          visaConditions: "No limit",
           tickets: { ...blankTickets(), whiteCard: { status: "Yes, I have it" } },
         }),
         worker({
@@ -202,7 +216,7 @@ describe("expiry date maths", () => {
     expect(rows.map((row) => row.workerName + " " + row.item + " " + row.daysLeft + " " + row.tone)).toEqual([
       "Priya Shah Induction refresh -348 expired",
       "Priya Shah Driver licence -6 expired",
-      "Sam Lee White card 0 soon",
+      "Sam Lee White Card 0 soon",
       "Priya Shah First aid 10 soon",
       "Sam Lee Induction refresh 12 soon",
       "Priya Shah Visa 48 later",
@@ -220,7 +234,7 @@ describe("expiry date maths", () => {
     expect(filterExpiring(rows, "14").map((row) => row.daysLeft)).toEqual([0, 10, 12])
     expect(filterExpiring(rows, "all")).toHaveLength(rows.length)
     const emailRows = expiringWithinDays(rows, EMAIL_WINDOW_DAYS)
-    expect(emailRows.map((row) => row.item)).toEqual(["White card", "First aid", "Induction refresh"])
+    expect(emailRows.map((row) => row.item)).toEqual(["White Card", "First aid", "Induction refresh"])
     expect(emailRows.some((row) => row.daysLeft < 0 || row.daysLeft > 30)).toBe(false)
     const edge = expiringCredentials(
       [
@@ -236,7 +250,7 @@ describe("expiry date maths", () => {
       ],
       TODAY,
     )
-    expect(edge.map((row) => row.item + " " + row.daysLeft)).toEqual(["White card 60"])
+    expect(edge.map((row) => row.item + " " + row.daysLeft)).toEqual(["White Card 60"])
   })
 
   it("keeps the Monday worker list and adds the 30-day section with a link", () => {
@@ -385,7 +399,7 @@ describe("Monday admin email", () => {
     expect(mail?.to).toBe(adminEmail())
     expect(mail?.body.startsWith("Workers to check:\n\n")).toBe(true)
     const kept = mail?.body.split("\n\nExpiring in the next 30 days")[0] || ""
-    expect(kept).toContain("Alex Nguyen: DO NOT BOOK — White card is missing")
+    expect(kept).toContain("Alex Nguyen: DO NOT BOOK — White Card is missing")
     expect(mail?.body).toContain("Expiring in the next 30 days")
     expect(mail?.body).toContain("Induction refresh")
     expect(mail?.body).toContain("Visa")

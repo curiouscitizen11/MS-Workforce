@@ -47,7 +47,7 @@ describe("chosen rows for long lists", () => {
       }),
     )
     expect(html).toContain("Offer to every ready worker")
-    expect(html).toContain("White card")
+    expect(html).toContain("White Card")
     expect(html).not.toContain("Sam Lee")
     expect(html).not.toContain("Alex Nguyen")
     expect(html).not.toContain("+ Add worker")

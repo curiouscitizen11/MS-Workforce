@@ -7,7 +7,7 @@ import { Heading, StatusChip, badgeLevel } from "@/components/portal/ui"
 import { signingSecret } from "@/lib/portal/config"
 import { complianceFor } from "@/lib/portal/services"
 import { formatDate, sydneyParts, sydneyToday } from "@/lib/portal/dates"
-import { optionalVisaExpiry, optionalVisaField, VISA_TYPE_PROPERTY, WORK_LIMITATION_PROPERTY } from "@/lib/portal/expiring"
+import { optionalVisaExpiry, optionalVisaField, optionalWorkLimitation, VISA_TYPE_PROPERTY } from "@/lib/portal/expiring"
 import { signedFilePath } from "@/lib/portal/files"
 import { formatAuMobile } from "@/lib/portal/phone"
 import { requireAdmin } from "@/lib/portal/session"
@@ -64,7 +64,7 @@ export default async function AdminWorkerPage({ params }: { params: { id: string
       <StatusChip level={badgeLevel(check.badge)}>{check.label}</StatusChip>
       <VisaFacts
         visaType={optionalVisaField({ direct: worker.visaType, property: VISA_TYPE_PROPERTY })}
-        workLimitation={optionalVisaField({ direct: worker.workLimitation, property: WORK_LIMITATION_PROPERTY })}
+        workLimitation={optionalWorkLimitation({ visaConditions: worker.visaConditions })}
         visaExpiry={optionalVisaExpiry({ visaExpiry: worker.visaExpiry })}
       />
       {worker.invitedAs ? <p className="portal-banner text-sm">{worker.invitedAs}</p> : null}

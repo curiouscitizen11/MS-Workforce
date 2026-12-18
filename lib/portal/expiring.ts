@@ -22,8 +22,11 @@ export const VISA_EXPIRY_PROPERTY = "Visa expiry"
 /** Optional select on the Notion Workers database. A missing property is skipped. */
 export const VISA_TYPE_PROPERTY = "Visa type"
 
-/** Optional text on the Notion Workers database. A missing property is skipped. */
-export const WORK_LIMITATION_PROPERTY = "Work limitation"
+/** Existing text column on the Notion Workers database. A missing or blank value is skipped. */
+export const VISA_CONDITIONS_PROPERTY = "Visa conditions"
+
+/** Older optional name. Used only when "Visa conditions" is not on the page. */
+const WORK_LIMITATION_FALLBACK = "Work limitation"
 
 export const EXPIRING_PAGE_PATH = "/portal/admin/expiring"
 
@@ -51,7 +54,7 @@ type ExpiryWorker = Pick<
   | "tickets"
   | "visaExpiry"
   | "visaType"
-  | "workLimitation"
+  | "visaConditions"
   | "inductionPassed"
   | "otherTicketsHeld"
   | "licenceChecks"
@@ -114,7 +117,9 @@ export function plainVisaLabel(value: string | null | undefined): string | null 
   const text = (value || "").replace(/\s+/g, " ").trim()
   if (!text || text.length > 160) return null
   if (sensitiveFindings(text).length) return null
-  if (/\d{8,}/.test(text.replace(/\s/g, ""))) return null
+  const digits = text.replace(/\s/g, "")
+  if (/^\d{2,}$/.test(digits)) return null
+  if (/\d{8,}/.test(digits)) return null
   if (/\b[A-Z]{1,2}\d{6,9}\b/i.test(text)) return null
   return text
 }
@@ -146,7 +151,7 @@ function notionLabel(value: unknown): string | null {
 }
 
 /**
- * Optional visa type or work limitation.
+ * Optional visa type.
  * Uses the worker value when it is set. Otherwise reads the named Notion property.
  * A missing property, a blank value, or an ID number is skipped. This never throws.
  */
@@ -164,6 +169,33 @@ export function optionalVisaField(input: {
   } catch {
     return null
   }
+}
+
+function readNotionLabel(properties: Record<string, unknown>, name: string): string | null {
+  if (!Object.prototype.hasOwnProperty.call(properties, name)) return null
+  try {
+    return notionLabel(properties[name])
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Work limit text from the existing "Visa conditions" column.
+ * If that column is absent, an optional "Work limitation" value is used. A blank value is skipped.
+ */
+export function optionalWorkLimitation(input: {
+  visaConditions?: string | null
+  notionProperties?: Record<string, unknown> | null
+}): string | null {
+  const own = plainVisaLabel(input.visaConditions)
+  if (own) return own
+  const properties = input.notionProperties
+  if (!properties) return null
+  if (Object.prototype.hasOwnProperty.call(properties, VISA_CONDITIONS_PROPERTY)) {
+    return readNotionLabel(properties, VISA_CONDITIONS_PROPERTY)
+  }
+  return readNotionLabel(properties, WORK_LIMITATION_FALLBACK)
 }
 
 /**
@@ -219,7 +251,7 @@ export function expiringCredentials(workers: ExpiryWorker[], today: string, wind
     }
     consider(rows, worker, "Visa", optionalVisaExpiry({ visaExpiry: worker.visaExpiry }), today, windowDays, {
       visaType: optionalVisaField({ direct: worker.visaType, property: VISA_TYPE_PROPERTY }),
-      workLimitation: optionalVisaField({ direct: worker.workLimitation, property: WORK_LIMITATION_PROPERTY }),
+      workLimitation: optionalWorkLimitation({ visaConditions: worker.visaConditions }),
     })
     consider(rows, worker, "Induction refresh", inductionRefreshDue(worker.inductionPassed), today, windowDays)
   }

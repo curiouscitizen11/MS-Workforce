@@ -10,7 +10,7 @@ import { emailError, emailProblem } from "@/lib/portal/email"
 import { toE164 } from "@/lib/portal/phone"
 
 const ticketFields = [
-  ["whiteCard", "White card"],
+  ["whiteCard", "White Card"],
   ["heights", "Work at heights"],
   ["asbestosA", "Asbestos Class A"],
   ["asbestosB", "Asbestos Class B"],
@@ -47,7 +47,7 @@ export function ApplyForm() {
     return (
       <div className="rounded-2xl bg-white p-4">
         <h2 className="text-2xl font-semibold">Thanks</h2>
-        <p className="mt-2 text-sm leading-relaxed">MS Workforce will call you within 2 business days.</p>
+        <p className="mt-2 text-sm leading-relaxed">We reply within one business hour, Monday to Friday, 6am–5pm (Sydney time).</p>
       </div>
     )
   }
@@ -170,7 +170,7 @@ export function ApplyForm() {
             <input type="checkbox" checked={privacy} onChange={(event) => setPrivacy(event.target.checked)} required />
             I agree to the privacy notice
           </label>
-          <p>Tax, bank and super details are not collected here. Pay is weekly, on Thursday, through Xero later.</p>
+          <p>Tax, bank and super details are not collected here. Pay is weekly, on Thursday.</p>
         </div>
       ) : null}
       {error ? (

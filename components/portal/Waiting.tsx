@@ -15,7 +15,7 @@ export function WaitingForApproval({ home = false, done = false, inductionPassed
       ) : (
         <>
           <p className="mt-2 text-sm leading-relaxed">
-            MS Workforce is checking your details and tickets and will call within 2 business days.
+            MS Workforce is checking your details and tickets. We&apos;ll be in touch within one business hour, Monday to Friday, 6am–5pm (Sydney time).
           </p>
           {inductionPassed ? null : (
             <Link href="/portal/induction" className="pill pill-teal mt-3 w-full">

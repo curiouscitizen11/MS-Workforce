@@ -290,9 +290,9 @@ export default function CandidatesPage() {
             <h2 className="section-title">Prices and providers</h2>
             <p className="copy mt-5">
               Prices are as listed by each provider in {PRICES_CHECKED} and may
-              change, and these links go to independent providers MS Workforce
-              isn&apos;t affiliated with, so check dates and requirements with
-              the provider before booking.
+              change. These links go to independent providers MS Workforce
+              isn&apos;t affiliated with, so check dates and requirements before
+              booking.
             </p>
           </div>
         </div>
@@ -304,7 +304,7 @@ export default function CandidatesPage() {
           <h2 className="section-title mt-4">Register through the employee portal.</h2>
           <p className="lede mt-5">
             The employee portal is where you submit your details and documents.
-            It takes a few minutes. We only ask whether you hold a White Card
+            It takes about 2 minutes. We only ask whether you hold a White Card
             and other tickets; we sight the cards themselves before any
             placement. If you have a question first, email us.
           </p>

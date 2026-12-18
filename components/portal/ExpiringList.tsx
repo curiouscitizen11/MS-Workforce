@@ -60,7 +60,7 @@ export function ExpiringList({ rows, filter }: { rows: ExpiryRow[]; filter: Expi
                   ) : null}
                   {row.workLimitation ? (
                     <span className="mt-1 block text-sm">
-                      <span className="text-navy/70">Work limitation · </span>
+                      <span className="text-navy/70">Work limit · </span>
                       {row.workLimitation}
                     </span>
                   ) : null}

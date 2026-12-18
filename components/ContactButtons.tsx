@@ -1,11 +1,12 @@
 import { WHATSAPP } from "@/data/contact";
-import { businessPhone, CONTACT_LINE, JOBS_MAILTO, telHref } from "@/lib/portal/business-phone";
+import { EMAIL, EMAIL_HREF } from "@/components/site";
+import { businessPhone, telHref } from "@/lib/portal/business-phone";
 
 function digits(value: string) {
   return value.replace(/[^\d+]/g, "");
 }
 
-// Call stays hidden until BUSINESS_PHONE is set. The jobs email is shown instead.
+// Call stays hidden until BUSINESS_PHONE is set. Builders are pointed at the office email.
 export default function ContactButtons({ className = "" }: { className?: string }) {
   const phone = businessPhone();
   const whatsapp = WHATSAPP.trim();
@@ -20,8 +21,8 @@ export default function ContactButtons({ className = "" }: { className?: string 
           Call {phone}
         </a>
       ) : (
-        <a href={JOBS_MAILTO} className="inline-flex min-h-12 max-w-full items-center text-base font-semibold text-teal-300 underline underline-offset-4 [overflow-wrap:anywhere]">
-          {CONTACT_LINE}
+        <a href={EMAIL_HREF} className="inline-flex min-h-12 max-w-full items-center text-base font-semibold text-teal-300 underline underline-offset-4 [overflow-wrap:anywhere]">
+          Contact MS Workforce at {EMAIL}
         </a>
       )}
       {whatsapp ? (

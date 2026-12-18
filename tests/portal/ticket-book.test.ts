@@ -55,7 +55,7 @@ describe("tickets and training picker", () => {
       },
     })
     const labels = rows.map((row) => row.label + ":" + row.status)
-    expect(labels).toContain("White card:Not added yet")
+    expect(labels).toContain("White Card:Not added yet")
     expect(labels).toContain("Driver licence:Valid")
     expect(labels).toContain("First aid:Booked")
     expect(labels).toContain("Forklift (LF):Expired")
@@ -90,7 +90,7 @@ describe("tickets and training picker", () => {
         photos: [],
       }),
     )
-    expect(html).toContain("White card")
+    expect(html).toContain("White Card")
     expect(html).toContain("Forklift (LF)")
     expect(html).toContain("Valid")
     expect(html).toContain("+ Add ticket or training")
@@ -118,13 +118,13 @@ describe("tickets and training picker", () => {
     expect(groups.map((group) => group.name)).toEqual(["Licences", "Training"])
     const training = groups[1].items.map((item) => item.label)
     expect(training).toEqual(["Asbestos awareness", "Silica awareness", "Manual handling"])
-    expect(groups[0].items.some((item) => item.label === "White card")).toBe(true)
+    expect(groups[0].items.some((item) => item.label === "White Card")).toBe(true)
     expect(groups[0].items.some((item) => item.label === "Forklift (LF)")).toBe(true)
     expect(groups[0].items.some((item) => item.label === "Asbestos awareness")).toBe(false)
     expect(groups[0].items.some((item) => item.label === "Manual handling")).toBe(false)
     expect(groups[0].items.some((item) => item.label === "None of these")).toBe(false)
     expect(matchesSearch("Forklift (LF)", "fork")).toBe(true)
-    expect(matchesSearch("White card", "silica")).toBe(false)
+    expect(matchesSearch("White Card", "silica")).toBe(false)
 
     const html = renderToStaticMarkup(
       createElement(AddPicker, {

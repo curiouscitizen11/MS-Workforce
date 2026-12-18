@@ -1,10 +1,6 @@
 import { test, expect, type Page } from "@playwright/test"
+import { addDays, sydneyToday } from "../lib/portal/dates"
 import { bookingSlot, flowEmail, flowMobile, formAlert, readDemoCode } from "./login"
-
-function shiftDate(isoDate: string, days: number) {
-  const [year, month, day] = isoDate.split("-").map(Number)
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
-}
 
 async function drawSignature(page: Page, pad: ReturnType<Page["getByLabel"]>) {
   // The site scrolls smoothly. On iPhone the pad starts under the bottom bar, so wait until it is clear.
@@ -89,17 +85,16 @@ test.describe("demo flows", { tag: "@smoke" }, () => {
     await page.waitForTimeout(3200)
     await page.getByRole("button", { name: "Send request" }).click()
     await expect(formAlert(page)).toContainText(/today or later/i)
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())
-    const start = shiftDate(today, 1)
-    await page.locator("#start-date").fill(start)
-    await page.locator("#end-date").fill(today)
+    const today = sydneyToday()
+    await page.locator("#start-date").fill(addDays(today, 10))
+    await page.locator("#end-date").fill(addDays(today, 2))
     await page.getByRole("button", { name: "Send request" }).click()
     await expect(formAlert(page)).toContainText(/end date/i)
-    await page.locator("#end-date").fill(shiftDate(start, 2))
+    await page.locator("#end-date").fill(addDays(today, 12))
     await page.getByRole("button", { name: "Send request" }).click()
     const thanks = page.getByText(/we've got your request/i)
     await expect(thanks).toBeVisible()
-    await expect(thanks).toContainText("Replies within one business hour, Mon–Fri, 6am–5pm.")
+    await expect(thanks).toContainText("We reply within one business hour, Monday to Friday, 6am–5pm (Sydney time).")
   })
 
   test.describe("signed in as Sam", () => {

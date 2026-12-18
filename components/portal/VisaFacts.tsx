@@ -30,7 +30,7 @@ export function VisaFacts({
       ) : null}
       {workLimitation ? (
         <p className="text-sm">
-          <span className="text-navy/70">Work limitation · </span>
+          <span className="text-navy/70">Work limit · </span>
           {workLimitation}
         </p>
       ) : null}

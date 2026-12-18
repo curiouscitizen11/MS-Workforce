@@ -4,7 +4,6 @@ export const EMAIL = "hello@msworkforce.au";
 export const EMAIL_HREF = "mailto:" + EMAIL;
 export const JOBS_EMAIL = "jobs@msworkforce.au";
 export const JOBS_EMAIL_HREF = "mailto:" + JOBS_EMAIL;
-export const BOOK_LABOUR_URL = "https://tally.so/r/eqdXAE";
 export const WORKER_FORM_URL =
   "https://protective-stamp-342.notion.site/69740d4cbc6c41ef914d8fb316b4b957?pvs=105";
 

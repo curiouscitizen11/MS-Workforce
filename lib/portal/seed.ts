@@ -3,7 +3,7 @@ import { addDays, addMonths, sydneyToday } from "@/lib/portal/dates"
 import { payWeek } from "@/lib/portal/pay"
 import { blankTickets, type Offer, type PortalDocument, type StoredBlob, type Timesheet, type Worker } from "@/lib/portal/types"
 
-export const SEED_VERSION = 7
+export const SEED_VERSION = 8
 
 export const WHAT_TO_BRING =
   "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce."
@@ -80,7 +80,7 @@ export function buildSeed(now = new Date()): SeedData {
       rtw: "Australian citizen",
       rightToWork: "Yes",
       visaType: "Citizen",
-      workLimitation: "No limit",
+      visaConditions: "No limit",
       transport: "Own car",
       fitness: "Yes, I can safely do these tasks",
       healthConsent: true,
@@ -147,7 +147,7 @@ export function buildSeed(now = new Date()): SeedData {
       vevoConsent: true,
       visaSubclass: "482",
       visaType: "Student visa (subclass 500)",
-      workLimitation: "48 hrs per fortnight during study terms",
+      visaConditions: "48 hrs per fortnight during study terms",
       visaExpiry: addDays(today, 18),
       tickets: {
         ...blankTickets(),
