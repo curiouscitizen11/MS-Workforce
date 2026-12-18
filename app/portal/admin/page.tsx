@@ -2,9 +2,10 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { InviteWorker } from "@/components/portal/InviteWorker"
 import { DemoBanner, Heading, StatusChip, badgeLevel } from "@/components/portal/ui"
-import { HoursIcon, PhotoIcon, RosterIcon, ShiftsIcon, TicketsIcon, Tile, WorkersIcon } from "@/components/portal/Tiles"
+import { ExpiringIcon, HoursIcon, PhotoIcon, RosterIcon, ShiftsIcon, TicketsIcon, Tile, WorkersIcon } from "@/components/portal/Tiles"
 import { isMock } from "@/lib/portal/config"
 import { twilioReady } from "@/lib/portal/notify"
+import { expiringCredentials } from "@/lib/portal/expiring"
 import { complianceFor } from "@/lib/portal/services"
 import { sydneyToday } from "@/lib/portal/dates"
 import { buildRoster, rosterWeek } from "@/lib/portal/roster"
@@ -28,6 +29,7 @@ export default async function AdminHomePage() {
   const toCheck = cardsAwaitingCheck(workers)
   const photos = photosAwaitingApproval(docs)
   const waitingPeople = waitingForApproval(workers)
+  const expiring = expiringCredentials(workers, today)
   return (
     <div className="space-y-4">
       <DemoBanner mock={isMock()} />
@@ -56,6 +58,7 @@ export default async function AdminHomePage() {
       <div className="portal-grid">
         <Tile href="/portal/admin/offers" label="Offers" count={waiting} countLabel={waiting + " offers waiting"} icon={<ShiftsIcon />} />
         <Tile href="/portal/admin/timesheets" label="Hours" count={sheets.length} countLabel={sheets.length + " signed"} icon={<HoursIcon />} />
+        <Tile href="/portal/admin/expiring" label="Expiring soon" count={expiring.length} countLabel={expiring.length + " expiring"} icon={<ExpiringIcon />} />
         <Tile href="#people" label="Tickets to check" count={toCheck} countLabel={toCheck + " to check"} icon={<TicketsIcon />} />
         <Tile href="/portal/admin/photos" label="Photos to approve" count={photos} countLabel={photos + " photos to approve"} icon={<PhotoIcon />} />
         <Tile href="#people" label="Workers" count={workers.length} countLabel={workers.length + " workers"} icon={<WorkersIcon />} />

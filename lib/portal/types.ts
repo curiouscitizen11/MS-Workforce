@@ -301,6 +301,7 @@ export type Worker = {
   rightToWork?: "Yes" | "No"
   vevoConsent?: boolean
   visaSubclass?: string
+  /** Work limit text from the Notion "Visa conditions" column. Not a grant number or subclass. */
   visaConditions?: string
   /** Label from the Workers "Visa type" property. Not a grant or passport number. */
   visaType?: string
@@ -398,7 +399,7 @@ export type Offer = {
   createdBy: string
 }
 
-export type TimesheetStatus = "Draft" | "Submitted" | "Approved" | "Queried"
+export type TimesheetStatus = "Draft" | "Submitted" | "Approved" | "Queried" | "Awaiting sign-off" | "Confirmed by phone"
 
 export type Timesheet = {
   id: string
@@ -428,6 +429,8 @@ export type Timesheet = {
   signatureIp?: string
   signatureUserAgent?: string
   approvedAt?: string
+  /** Short note when Marek confirms an unsigned sheet by phone. Not a new Notion column. */
+  phoneConfirmNote?: string
   /** Pay-week label, Thursday to Wednesday. */
   payWeek?: string
   payDay?: string

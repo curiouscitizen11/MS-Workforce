@@ -106,6 +106,16 @@ export function WorkersIcon() {
   )
 }
 
+export function ExpiringIcon() {
+  return (
+    <Icon>
+      <rect x="4" y="5" width="16" height="15" rx="2" />
+      <path d="M8 3.5v3M16 3.5v3M4 9h16M12 12v3.2" />
+      <path d="M12 17.2h.01" />
+    </Icon>
+  )
+}
+
 export function RosterIcon() {
   return (
     <Icon>

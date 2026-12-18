@@ -1,9 +1,9 @@
 import { demoCardPng } from "@/lib/portal/demo-card"
-import { addDays, sydneyToday } from "@/lib/portal/dates"
-import { payWeek } from "@/lib/portal/pay"
+import { addDays, addMonths, sydneyToday } from "@/lib/portal/dates"
+import { payWeek, weekContaining } from "@/lib/portal/pay"
 import { blankTickets, type Offer, type PortalDocument, type StoredBlob, type Timesheet, type Worker } from "@/lib/portal/types"
 
-export const SEED_VERSION = 6
+export const SEED_VERSION = 10
 
 export const WHAT_TO_BRING =
   "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce."
@@ -125,6 +125,8 @@ export function buildSeed(now = new Date()): SeedData {
       whatsappOk: true,
       rtw: "Australian citizen",
       rightToWork: "Yes",
+      visaType: "Citizen",
+      visaConditions: "No limit",
       transport: "Own car",
       fitness: "Yes, I can safely do these tasks",
       healthConsent: true,
@@ -151,8 +153,11 @@ export function buildSeed(now = new Date()): SeedData {
           checkedAt: addDays(today, -2) + "T00:00:00.000Z",
         },
         heights: { status: "Yes, I have it" },
-        firstAid: { status: "Yes, I have it" },
+        firstAid: { status: "Yes, I have it", expiry: addDays(today, 10) },
         driverLicence: { status: "Yes, I have it" },
+      },
+      licenceChecks: {
+        "Forklift (LF)": { expiry: addDays(today, 40) },
       },
     },
     nowIso,
@@ -187,11 +192,14 @@ export function buildSeed(now = new Date()): SeedData {
       rtw: "Visa holder",
       vevoConsent: true,
       visaSubclass: "482",
-      visaExpiry: addDays(today, 200),
+      visaType: "Student visa (subclass 500)",
+      visaConditions: "48 hrs per fortnight during study terms",
+      visaExpiry: addDays(today, 18),
       tickets: {
         ...blankTickets(),
         whiteCard: { status: "Yes, I have it" },
         asbestosB: { status: "No" },
+        driverLicence: { status: "Yes, I have it", expiry: addDays(today, -6), checkedBy: "Marek", checkedAt: addDays(today, -2) + "T00:00:00.000Z" },
       },
     },
     nowIso,
@@ -206,6 +214,9 @@ export function buildSeed(now = new Date()): SeedData {
       status: "Ready",
       roles: ["General labourer"],
       rightToWork: "Yes",
+      inductionPassed: addMonths(addDays(today, 12), -12),
+      inductionScore: 8,
+      inductionVersion: "v1.0",
       tickets: {
         ...blankTickets(),
         whiteCard: { status: "Yes, I have it" },
@@ -226,7 +237,7 @@ export function buildSeed(now = new Date()): SeedData {
       roles: ["Site clean"],
       experience: "Keen to start. Finished school last year.",
       whatsappOk: true,
-      tickets: { ...blankTickets(), whiteCard: { status: "Yes, I have it" } },
+      tickets: { ...blankTickets(), whiteCard: { status: "Yes, I have it", expiry: addDays(today, 50) } },
     },
     nowIso,
   )
@@ -326,9 +337,69 @@ export function buildSeed(now = new Date()): SeedData {
       rateToWorker: "$42 an hour",
       createdBy: "w-mav",
     },
+    {
+      id: "offer-alex-late",
+      placementRef: "P-2026-021",
+      workerId: "w-alex",
+      suburb: "Manly",
+      siteName: "Manly fit-out",
+      siteContact: "Samira Cole",
+      shiftDate: addDays(today, -3),
+      status: "Accepted",
+      expiresAt: later,
+      sentAt: nowIso,
+      respondedAt: nowIso,
+      requiredTickets: ["whiteCard"],
+      expectedHours: 8,
+      startTime: "07:00",
+      roleName: "Labourer",
+      rateToWorker: "$42 an hour",
+      createdBy: "w-mav",
+    },
+    {
+      id: "offer-jordan-old",
+      placementRef: "P-2026-022",
+      workerId: "w-jordan",
+      suburb: "Artarmon",
+      siteName: "Artarmon slab",
+      siteContact: "Chris Hale",
+      shiftDate: addDays(today, -8),
+      status: "Accepted",
+      expiresAt: later,
+      sentAt: nowIso,
+      respondedAt: nowIso,
+      requiredTickets: ["whiteCard"],
+      expectedHours: 8,
+      startTime: "07:00",
+      roleName: "Labourer",
+      rateToWorker: "$42 an hour",
+      createdBy: "w-mav",
+    },
+    {
+      id: "offer-priya-away",
+      placementRef: "P-2026-023",
+      workerId: "w-priya",
+      suburb: "Parramatta",
+      siteName: "Parramatta blockwork",
+      siteContact: "Nina Brooks",
+      siteEmail: "site.parramatta@example.com",
+      shiftDate: addDays(today, -2),
+      status: "Accepted",
+      expiresAt: later,
+      sentAt: nowIso,
+      respondedAt: nowIso,
+      requiredTickets: ["whiteCard"],
+      expectedHours: 8,
+      startTime: "07:00",
+      roleName: "Trade assistant",
+      rateToWorker: "$42 an hour",
+      createdBy: "w-mav",
+    },
   ]
 
   const paid = payWeek(now)
+  const awayDay = addDays(today, -2)
+  const awayWeek = weekContaining(awayDay)
   const timesheets: Timesheet[] = [
     {
       id: "ts-sam-yest",
@@ -358,6 +429,29 @@ export function buildSeed(now = new Date()): SeedData {
       siteName: "Brookvale frame stage",
       suburb: "Brookvale",
       confirmationSentAt: nowIso,
+    },
+    {
+      id: "ts-priya-away",
+      workerId: "w-priya",
+      offerId: "offer-priya-away",
+      placementRef: "P-2026-023",
+      workDate: awayDay,
+      start: "07:00",
+      finish: "15:30",
+      breakMinutes: 30,
+      breakStart: "12:00",
+      totalHours: 8,
+      tasks: "Carrying materials",
+      incident: false,
+      status: "Awaiting sign-off",
+      supervisorName: "Nina Brooks",
+      source: "Portal",
+      workerName: "Priya Shah",
+      siteName: "Parramatta blockwork",
+      suburb: "Parramatta",
+      payWeek: awayWeek.label,
+      payDay: awayWeek.payDay,
+      afterCutoff: false,
     },
   ]
 
@@ -396,8 +490,6 @@ export function buildSeed(now = new Date()): SeedData {
     { id: "doc-sam-lf-back", contentType: "image/png", base64: backPng },
   ]
 
-  priya.visaType = "Student (500)"
-  priya.visaConditions = "48 hrs per fortnight in term"
   jordan.visaType = "Working Holiday (417)"
   jordan.visaConditions = "Max 6 months with one employer"
   offers.push(...rosterDemoOffers(today, later, nowIso))

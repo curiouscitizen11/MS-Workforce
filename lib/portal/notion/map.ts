@@ -289,11 +289,37 @@ export function offerNotionProperties(offer: Offer, workerName: string): Record<
   return props
 }
 
+/** Status values Notion already has. Awaiting sign-off and Confirmed by phone stay on the portal until those options exist. */
+export const NOTION_TIMESHEET_STATUSES = ["Submitted", "Approved", "Queried"] as const
+
+export function notionTimesheetStatus(status: string): (typeof NOTION_TIMESHEET_STATUSES)[number] {
+  if (status === "Approved" || status === "Queried") return status
+  return "Submitted"
+}
+
+/** Words for the existing Query note. No new Notion property. */
+export function notionTimesheetNote(sheet: {
+  status: string
+  workerNote?: string
+  supervisorName?: string
+  phoneConfirmNote?: string
+}): string | undefined {
+  const parts: string[] = []
+  if (sheet.status === "Awaiting sign-off") {
+    parts.push("Awaiting sign-off. Supervisor not available: " + (sheet.supervisorName?.trim() || "name not given") + ".")
+  }
+  if (sheet.phoneConfirmNote?.trim()) parts.push("Confirmed by phone. " + sheet.phoneConfirmNote.trim())
+  else if (sheet.status === "Confirmed by phone") parts.push("Confirmed by phone.")
+  if (sheet.workerNote?.trim() && sheet.status !== "Awaiting sign-off") parts.push(sheet.workerNote.trim())
+  const text = parts.join(" ").trim()
+  return text || undefined
+}
+
 export function timesheetNotionProperties(sheet: Timesheet): Record<string, unknown> {
   if (sheet.status === "Draft") throw new NotionPayloadError("Draft timesheets are not sent to Notion.")
   const props: Record<string, unknown> = {
     Entry: sheet.workerName + " – " + sheet.workDate,
-    Status: choice(sheet.status, ["Submitted", "Approved", "Queried"]),
+    Status: choice(notionTimesheetStatus(sheet.status), NOTION_TIMESHEET_STATUSES),
     Source: "Portal",
   }
   put(props, "Worker name", sheet.workerName)
@@ -308,7 +334,7 @@ export function timesheetNotionProperties(sheet: Timesheet): Record<string, unkn
   put(props, "Tasks", workDoneText(sheet.tasks, sheet.taskNote))
   props["Incident reported"] = sheet.incident
   put(props, "Incident note", sheet.incidentNote)
-  put(props, "Query note", sheet.workerNote)
+  put(props, "Query note", notionTimesheetNote(sheet))
   put(props, "Worker confirmed", sheet.workerConfirmedAt)
   put(props, "Approved by", sheet.supervisorName)
   put(props, "Supervisor name", sheet.supervisorName)
