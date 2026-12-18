@@ -1,9 +1,9 @@
 import { demoCardPng } from "@/lib/portal/demo-card"
-import { addDays, sydneyToday } from "@/lib/portal/dates"
+import { addDays, addMonths, sydneyToday } from "@/lib/portal/dates"
 import { payWeek } from "@/lib/portal/pay"
 import { blankTickets, type Offer, type PortalDocument, type StoredBlob, type Timesheet, type Worker } from "@/lib/portal/types"
 
-export const SEED_VERSION = 5
+export const SEED_VERSION = 8
 
 export const WHAT_TO_BRING =
   "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce."
@@ -79,6 +79,8 @@ export function buildSeed(now = new Date()): SeedData {
       whatsappOk: true,
       rtw: "Australian citizen",
       rightToWork: "Yes",
+      visaType: "Citizen",
+      visaConditions: "No limit",
       transport: "Own car",
       fitness: "Yes, I can safely do these tasks",
       healthConsent: true,
@@ -105,8 +107,11 @@ export function buildSeed(now = new Date()): SeedData {
           checkedAt: addDays(today, -2) + "T00:00:00.000Z",
         },
         heights: { status: "Yes, I have it" },
-        firstAid: { status: "Yes, I have it" },
+        firstAid: { status: "Yes, I have it", expiry: addDays(today, 10) },
         driverLicence: { status: "Yes, I have it" },
+      },
+      licenceChecks: {
+        "Forklift (LF)": { expiry: addDays(today, 40) },
       },
     },
     nowIso,
@@ -141,11 +146,14 @@ export function buildSeed(now = new Date()): SeedData {
       rtw: "Visa holder",
       vevoConsent: true,
       visaSubclass: "482",
-      visaExpiry: addDays(today, 200),
+      visaType: "Student visa (subclass 500)",
+      visaConditions: "48 hrs per fortnight during study terms",
+      visaExpiry: addDays(today, 18),
       tickets: {
         ...blankTickets(),
         whiteCard: { status: "Yes, I have it" },
         asbestosB: { status: "No" },
+        driverLicence: { status: "Yes, I have it", expiry: addDays(today, -6), checkedBy: "Marek", checkedAt: addDays(today, -2) + "T00:00:00.000Z" },
       },
     },
     nowIso,
@@ -160,6 +168,9 @@ export function buildSeed(now = new Date()): SeedData {
       status: "Ready",
       roles: ["General labourer"],
       rightToWork: "Yes",
+      inductionPassed: addMonths(addDays(today, 12), -12),
+      inductionScore: 8,
+      inductionVersion: "v1.0",
       tickets: {
         ...blankTickets(),
         whiteCard: { status: "Yes, I have it" },
@@ -180,7 +191,7 @@ export function buildSeed(now = new Date()): SeedData {
       roles: ["Site clean"],
       experience: "Keen to start. Finished school last year.",
       whatsappOk: true,
-      tickets: { ...blankTickets(), whiteCard: { status: "Yes, I have it" } },
+      tickets: { ...blankTickets(), whiteCard: { status: "Yes, I have it", expiry: addDays(today, 50) } },
     },
     nowIso,
   )

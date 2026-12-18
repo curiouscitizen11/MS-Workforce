@@ -2,10 +2,12 @@ import type { Metadata } from "next"
 import { VerifyPanel } from "@/components/portal/AdminForms"
 import { HeadshotReview } from "@/components/portal/HeadshotReview"
 import { TicketCheckList, type TicketCheckItem } from "@/components/portal/TicketCheck"
+import { VisaFacts } from "@/components/portal/VisaFacts"
 import { Heading, StatusChip, badgeLevel } from "@/components/portal/ui"
 import { signingSecret } from "@/lib/portal/config"
 import { complianceFor } from "@/lib/portal/services"
 import { formatDate, sydneyParts, sydneyToday } from "@/lib/portal/dates"
+import { optionalVisaExpiry, optionalVisaField, optionalWorkLimitation, VISA_TYPE_PROPERTY } from "@/lib/portal/expiring"
 import { signedFilePath } from "@/lib/portal/files"
 import { formatAuMobile } from "@/lib/portal/phone"
 import { requireAdmin } from "@/lib/portal/session"
@@ -60,6 +62,11 @@ export default async function AdminWorkerPage({ params }: { params: { id: string
     <div className="space-y-4">
       <Heading kicker={worker.status} title={worker.name} text={worker.suburb || ""} />
       <StatusChip level={badgeLevel(check.badge)}>{check.label}</StatusChip>
+      <VisaFacts
+        visaType={optionalVisaField({ direct: worker.visaType, property: VISA_TYPE_PROPERTY })}
+        workLimitation={optionalWorkLimitation({ visaConditions: worker.visaConditions })}
+        visaExpiry={optionalVisaExpiry({ visaExpiry: worker.visaExpiry })}
+      />
       {worker.invitedAs ? <p className="portal-banner text-sm">{worker.invitedAs}</p> : null}
       <a className="pill pill-teal w-full" href={"tel:" + worker.mobile}>
         Call {formatAuMobile(worker.mobile)}

@@ -301,7 +301,10 @@ export type Worker = {
   rightToWork?: "Yes" | "No"
   vevoConsent?: boolean
   visaSubclass?: string
+  /** Work limit text from the Notion "Visa conditions" column. Not a grant number or subclass. */
   visaConditions?: string
+  /** Plain-English visa type. Not a grant number. */
+  visaType?: string
   visaExpiry?: string
   vevoResult?: string
   vevoCheckedOn?: string
