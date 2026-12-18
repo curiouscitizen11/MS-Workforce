@@ -113,11 +113,10 @@ const sections: { title: string; body: React.ReactNode }[] = [
     title: "Overseas storage",
     body: (
       <p>
-        Our service providers store data outside Australia: our forms provider
-        Tally in the European Union, and Notion (database), Google (email and
-        documents), Vercel (website hosting) and our payroll provider in the
-        United States. We choose reputable providers that encrypt data in
-        transit and at rest.
+        Our service providers store data outside Australia: Notion (database),
+        Google (email and documents), Vercel (website hosting) and our payroll
+        provider in the United States. We choose reputable providers that
+        encrypt data in transit and at rest.
       </p>
     ),
   },

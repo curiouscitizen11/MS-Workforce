@@ -10,7 +10,7 @@ export default function BookLabourPage() {
       <Heading
         kicker="Book labour"
         title="Book labour"
-        text="Need reliable hands on site? Tell us what you need and we'll call you back to confirm availability and rates. Replies within one business hour, Mon–Fri, 6am–5pm."
+        text="Need reliable hands on site? Tell us what you need and we'll call you back to confirm availability and rates. We reply within one business hour, Monday to Friday, 6am–5pm (Sydney time)."
       />
       <BookLabourForm />
     </div>

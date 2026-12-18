@@ -10,7 +10,7 @@ export default async function HelpPage() {
   const email = adminEmail()
   return (
     <div className="space-y-4">
-      <Heading kicker="Help" title="Contact MS Workforce" text="Send an email and we will reply. This page does not show a phone number." />
+      <Heading kicker="Help" title="Contact MS Workforce" text="Send an email and we will reply." />
       <a className="pill pill-teal w-full" href={"mailto:" + email}>
         Email {email}
       </a>

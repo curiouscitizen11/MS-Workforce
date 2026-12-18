@@ -13,7 +13,7 @@ export default function NotFound() {
     <section className="bg-navy text-white">
       <div className="wrap section-pad">
         <p className="kicker text-teal">404</p>
-        <h1 className="display mt-4">This page isn&apos;t on site.</h1>
+        <h1 className="display mt-4">This page isn&apos;t on the site.</h1>
         <p className="lede mt-5 text-body">
           The page you were after has moved or never existed. Try one of these
           instead.

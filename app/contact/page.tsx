@@ -19,7 +19,6 @@ export const metadata: Metadata = {
 const facts: { icon: IconName; label: string; value: string; href?: string }[] = [
   { icon: "mail", label: "Builders", value: EMAIL, href: EMAIL_HREF },
   { icon: "mail", label: "Workers", value: JOBS_EMAIL, href: JOBS_EMAIL_HREF },
-  { icon: "pin", label: "Area", value: "Across Sydney, NSW" },
   { icon: "pin", label: "Service area", value: "Across Greater Sydney" },
 ];
 

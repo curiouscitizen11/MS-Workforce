@@ -14,6 +14,7 @@ import {
   adminEmail,
   adminMobile,
   sessionSecret,
+  siteOrigin,
 } from "@/lib/portal/config"
 import {
   asTicketInputs,
@@ -30,6 +31,7 @@ import { emailError, emailProblem, normaliseEmail } from "@/lib/portal/email"
 import { twilioReady } from "@/lib/portal/notify"
 import { WHAT_TO_BRING } from "@/lib/portal/seed"
 import { addDays, daysBetween, formatDate, isMondayInSydney, parseCalendarDate, sydneyParts, sydneyToday } from "@/lib/portal/dates"
+import { EXPIRING_PAGE_PATH, expiringCredentials, expiringWithinDays, weeklyTicketCheckBody, EMAIL_WINDOW_DAYS } from "@/lib/portal/expiring"
 import { deletePrivateBlob, storePrivateBlob } from "@/lib/portal/blob"
 import { contentTypeFor, sniffFile, stripJpegExif } from "@/lib/portal/files"
 import {
@@ -634,7 +636,6 @@ export async function saveOnboarding(ctx: Ctx, workerId: string, patch: Record<s
   if (typeof patch.vevoConsent === "boolean") worker.vevoConsent = patch.vevoConsent
   if (typeof patch.vevoMethod === "string") worker.vevoMethod = patch.vevoMethod
   if (typeof patch.visaSubclass === "string") worker.visaSubclass = patch.visaSubclass
-  worker.visaConditions = undefined
   if (Array.isArray(patch.workAreas)) {
     worker.workAreas = patch.workAreas.map(String).filter((area) => (WORK_AREAS as readonly string[]).includes(area))
   }
@@ -1182,7 +1183,7 @@ export async function respondToOffer(
   }
   const worker = await ctx.store.workers.get(input.workerId)
   if (!worker) return fail("Log in again.")
-  if (worker.status !== "Ready") return fail("Waiting for approval. MS Workforce will call within 2 business days.")
+  if (worker.status !== "Ready") return fail("Waiting for approval. We'll be in touch within one business hour, Monday to Friday, 6am–5pm (Sydney time).")
   if (!input.accept) {
     if (input.reason && sensitiveMessage(input.reason)) return fail(SENSITIVE_MESSAGE)
     offer.status = "Declined"
@@ -1252,7 +1253,7 @@ export async function submitTimesheet(
   if (olderThanDays(input.workDate, today, 7)) return fail("Please " + contactAsk())
   const worker = await ctx.store.workers.get(input.workerId)
   if (!worker) return fail("Log in again.")
-  if (worker.status !== "Ready") return fail("Waiting for approval. MS Workforce will call within 2 business days.")
+  if (worker.status !== "Ready") return fail("Waiting for approval. We'll be in touch within one business hour, Monday to Friday, 6am–5pm (Sydney time).")
   if (!onQuarterHour(input.start) || !onQuarterHour(input.finish)) {
     return fail("Use 15-minute steps for start and finish.")
   }
@@ -2024,17 +2025,19 @@ export async function runReminders(ctx: Ctx) {
   }
   if (isMondayInSydney(ctx.now)) {
     const lines: string[] = []
-    for (const worker of await ctx.store.workers.all()) {
-      if (worker.role !== "worker") continue
+    const crew = (await ctx.store.workers.all()).filter((worker) => worker.role === "worker")
+    for (const worker of crew) {
       const assessment = assessTickets(asTicketInputs(worker.tickets), today)
       if (assessment.badge === "ok") continue
       lines.push(worker.name + ": " + assessment.label + " — " + assessment.reasons.join("; "))
     }
-    if (lines.length) {
+    const upcoming = expiringWithinDays(expiringCredentials(crew, today), EMAIL_WINDOW_DAYS)
+    const body = weeklyTicketCheckBody(lines, upcoming, siteOrigin() + EXPIRING_PAGE_PATH)
+    if (body) {
       await ctx.notify.email({
         to: adminEmail(),
         subject: "Weekly ticket check",
-        body: "Workers to check:\n\n" + lines.join("\n"),
+        body,
       })
     }
   }

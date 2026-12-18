@@ -12,7 +12,7 @@ export const TICKET_TYPES = [
 export type TicketType = (typeof TICKET_TYPES)[number]
 
 export const TICKET_LABELS: Record<TicketType, string> = {
-  whiteCard: "White card",
+  whiteCard: "White Card",
   heights: "Work at heights",
   asbestosA: "Asbestos Class A",
   asbestosB: "Asbestos Class B",
@@ -50,7 +50,7 @@ export const DRIVER_ROLES = [
   "Tipper / truck and dog (HC)",
 ] as const
 
-export const OTHER_ROLE = "Other, please explain"
+export const OTHER_ROLE = "Other"
 
 export const ROLE_GROUPS = [
   { heading: "Labour", roles: LABOUR_ROLES },
@@ -301,7 +301,10 @@ export type Worker = {
   rightToWork?: "Yes" | "No"
   vevoConsent?: boolean
   visaSubclass?: string
+  /** Work limit text from the Notion "Visa conditions" column. Not a grant number or subclass. */
   visaConditions?: string
+  /** Plain-English visa type. Not a grant number. */
+  visaType?: string
   visaExpiry?: string
   vevoResult?: string
   vevoCheckedOn?: string
