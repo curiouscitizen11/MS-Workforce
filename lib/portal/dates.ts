@@ -115,6 +115,16 @@ export function instantInSydney(isoDate: string, time: string): Date {
   return new Date(utc)
 }
 
+/** Monday of the calendar week that contains this day. Sunday belongs to the Monday before it. */
+export function mondayOf(isoDate: string): string | null {
+  const parsed = parseCalendarDate(isoDate)
+  if (!parsed) return null
+  const [year, month, day] = parsed.split("-").map(Number)
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+  const delta = weekday === 0 ? -6 : 1 - weekday
+  return addDays(parsed, delta)
+}
+
 export function isMondayInSydney(now: Date): boolean {
   const weekday = new Intl.DateTimeFormat("en-AU", {
     timeZone: SYDNEY,

@@ -106,6 +106,15 @@ export function WorkersIcon() {
   )
 }
 
+export function RosterIcon() {
+  return (
+    <Icon>
+      <rect x="4" y="5" width="16" height="15" rx="2" />
+      <path d="M8 3.5v3M16 3.5v3M4 9h16M8 13h2M12 13h2M8 17h2" />
+    </Icon>
+  )
+}
+
 export function PhotoIcon() {
   return (
     <Icon>

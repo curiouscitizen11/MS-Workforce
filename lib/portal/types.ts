@@ -302,6 +302,8 @@ export type Worker = {
   vevoConsent?: boolean
   visaSubclass?: string
   visaConditions?: string
+  /** Label from the Workers "Visa type" property. Not a grant or passport number. */
+  visaType?: string
   visaExpiry?: string
   vevoResult?: string
   vevoCheckedOn?: string

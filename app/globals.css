@@ -1128,3 +1128,104 @@ a.portal-list-row {
 @media (prefers-reduced-motion: reduce) {
   .portal-menu-panel { animation: none; }
 }
+.portal-root .roster-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.portal-root .roster-nav h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+.portal-root .roster-nav .pill {
+  padding-left: 14px;
+  padding-right: 14px;
+}
+.roster-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.roster-table {
+  width: 896px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.roster-table th,
+.roster-table td {
+  border-bottom: 1px solid var(--p-border, #22354f);
+  padding: 8px;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.roster-table td {
+  width: 104px;
+  overflow: hidden;
+}
+.roster-name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 168px;
+  min-width: 168px;
+  max-width: 168px;
+  background: var(--p-page, #0b1a2e);
+}
+.roster-table thead .roster-name {
+  z-index: 2;
+}
+.roster-day {
+  min-width: 96px;
+}
+.roster-today {
+  background: rgba(46, 196, 182, 0.16);
+}
+.roster-worker {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.roster-meta {
+  display: block;
+  margin-top: 4px;
+  color: var(--p-muted, #8fa1b6);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.roster-warning {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 8px;
+}
+.roster-warning .roster-meta {
+  color: var(--p-text, #e8edf3);
+}
+.roster-shift {
+  display: flex;
+  min-height: 44px;
+  flex-direction: column;
+  justify-content: center;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.roster-shift + .roster-shift {
+  margin-top: 4px;
+}
+.roster-shift:focus-visible {
+  outline: 2px solid #2ec4b6;
+  outline-offset: 2px;
+}

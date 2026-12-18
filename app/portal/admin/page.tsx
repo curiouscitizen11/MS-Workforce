@@ -2,11 +2,12 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { InviteWorker } from "@/components/portal/InviteWorker"
 import { DemoBanner, Heading, StatusChip, badgeLevel } from "@/components/portal/ui"
-import { HoursIcon, PhotoIcon, ShiftsIcon, TicketsIcon, Tile, WorkersIcon } from "@/components/portal/Tiles"
+import { HoursIcon, PhotoIcon, RosterIcon, ShiftsIcon, TicketsIcon, Tile, WorkersIcon } from "@/components/portal/Tiles"
 import { isMock } from "@/lib/portal/config"
 import { twilioReady } from "@/lib/portal/notify"
 import { complianceFor } from "@/lib/portal/services"
 import { sydneyToday } from "@/lib/portal/dates"
+import { buildRoster, rosterWeek } from "@/lib/portal/roster"
 import { cardsAwaitingCheck, photosAwaitingApproval, waitingForApproval } from "@/lib/portal/home"
 import { requireAdmin } from "@/lib/portal/session"
 import { getStore } from "@/lib/portal/store"
@@ -23,6 +24,7 @@ export default async function AdminHomePage() {
   const docs = await store.documents.all()
   const accepted = offers.filter((offer) => offer.status === "Accepted").length
   const waiting = offers.filter((offer) => offer.status === "Offered").length
+  const overVisa = buildRoster({ workers, offers, ...rosterWeek(today) }).rows.filter((row) => row.warning).length
   const toCheck = cardsAwaitingCheck(workers)
   const photos = photosAwaitingApproval(docs)
   const waitingPeople = waitingForApproval(workers)
@@ -57,6 +59,7 @@ export default async function AdminHomePage() {
         <Tile href="#people" label="Tickets to check" count={toCheck} countLabel={toCheck + " to check"} icon={<TicketsIcon />} />
         <Tile href="/portal/admin/photos" label="Photos to approve" count={photos} countLabel={photos + " photos to approve"} icon={<PhotoIcon />} />
         <Tile href="#people" label="Workers" count={workers.length} countLabel={workers.length + " workers"} icon={<WorkersIcon />} />
+        <Tile href="/portal/admin/roster" label="Roster" count={overVisa} countLabel={overVisa + " over visa hours"} icon={<RosterIcon />} />
       </div>
       <InviteWorker sms={twilioReady()} />
       <p className="text-sm">
