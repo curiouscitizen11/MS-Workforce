@@ -16,3 +16,9 @@ export function PortalBottomNav({ role }: { role: "worker" | "admin" }) {
   if (hidePortalChrome(pathname)) return null
   return <PortalNav role={role} />
 }
+
+export function PortalMain({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname() || ""
+  const wide = pathname.startsWith("/portal/admin/roster")
+  return <div className={wide ? "portal-main portal-main-wide" : "portal-main"}>{children}</div>
+}

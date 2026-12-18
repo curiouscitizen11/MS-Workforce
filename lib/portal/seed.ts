@@ -3,7 +3,7 @@ import { addDays, addMonths, sydneyToday } from "@/lib/portal/dates"
 import { payWeek, weekContaining } from "@/lib/portal/pay"
 import { blankTickets, type Offer, type PortalDocument, type StoredBlob, type Timesheet, type Worker } from "@/lib/portal/types"
 
-export const SEED_VERSION = 9
+export const SEED_VERSION = 10
 
 export const WHAT_TO_BRING =
   "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce."
@@ -43,6 +43,52 @@ function baseWorker(partial: Pick<Worker, "id" | "name" | "mobile" | "status"> &
     updatedAt: nowIso,
     ...partial,
   }
+}
+
+function seedMonday(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number)
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+  const delta = weekday === 0 ? -6 : 1 - weekday
+  return addDays(isoDate, delta)
+}
+
+function rosterDemoOffers(today: string, later: string, nowIso: string): Offer[] {
+  const monday = seedMonday(today)
+  const shared = {
+    placementRef: "P-2026-030",
+    status: "Accepted" as const,
+    expiresAt: later,
+    sentAt: nowIso,
+    respondedAt: nowIso,
+    requiredTickets: ["whiteCard"] as Offer["requiredTickets"],
+    startTime: "07:00",
+    rateToWorker: "$42 an hour",
+    createdBy: "w-mav",
+  }
+  const priya: Offer[] = [0, 1, 2, 3, 4, 5, 6].map((offset) => ({
+    ...shared,
+    id: "offer-priya-week-" + offset,
+    workerId: "w-priya",
+    suburb: "Parramatta",
+    siteName: "Parramatta blockwork",
+    shiftDate: addDays(monday, offset),
+    expectedHours: 8,
+    roleName: "Trade assistant",
+  }))
+  return [
+    ...priya,
+    {
+      ...shared,
+      id: "offer-jordan-week",
+      placementRef: "P-2026-031",
+      workerId: "w-jordan",
+      suburb: "Artarmon",
+      siteName: "Artarmon slab",
+      shiftDate: monday,
+      expectedHours: 8,
+      roleName: "Labourer",
+    },
+  ]
 }
 
 export function buildSeed(now = new Date()): SeedData {
@@ -443,6 +489,10 @@ export function buildSeed(now = new Date()): SeedData {
     { id: "doc-sam-lf-front", contentType: "image/png", base64: frontPng },
     { id: "doc-sam-lf-back", contentType: "image/png", base64: backPng },
   ]
+
+  jordan.visaType = "Working Holiday (417)"
+  jordan.visaConditions = "Max 6 months with one employer"
+  offers.push(...rosterDemoOffers(today, later, nowIso))
 
   return {
     version: SEED_VERSION,

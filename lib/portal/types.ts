@@ -303,7 +303,7 @@ export type Worker = {
   visaSubclass?: string
   /** Work limit text from the Notion "Visa conditions" column. Not a grant number or subclass. */
   visaConditions?: string
-  /** Plain-English visa type. Not a grant number. */
+  /** Label from the Workers "Visa type" property. Not a grant or passport number. */
   visaType?: string
   visaExpiry?: string
   vevoResult?: string

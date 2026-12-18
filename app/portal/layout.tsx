@@ -3,7 +3,7 @@ import Link from "next/link"
 import { cookies } from "next/headers"
 import PortalOpeningSoon from "@/components/PortalOpeningSoon"
 import { AddHomeHint } from "@/components/portal/AddHomeHint"
-import { PortalBottomNav, PortalHeaderSlot } from "@/components/portal/PortalChrome"
+import { PortalBottomNav, PortalHeaderSlot, PortalMain } from "@/components/portal/PortalChrome"
 import { portalReachable } from "@/lib/portal/access"
 import { readSession } from "@/lib/portal/session"
 import { THEME_COOKIE, themeFromCookie } from "@/lib/portal/theme"
@@ -72,10 +72,10 @@ export default async function PortalLayout({ children }: { children: React.React
           )}
         </div>
       </header>
-      <div className="mx-auto w-full max-w-[480px] px-5 pb-28 pt-8 md:px-8 md:pt-12">
+      <PortalMain>
         <AddHomeHint />
         {children}
-      </div>
+      </PortalMain>
       {current ? <PortalBottomNav role={current.worker.role} /> : null}
     </div>
   )
