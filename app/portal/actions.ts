@@ -33,6 +33,8 @@ import {
   submitInduction,
   saveSiteInduction,
   approveTimesheetForPay,
+  chaseUnsignedShift,
+  confirmTimesheetByPhone,
   correctTimesheet,
   queryTimesheet,
   submitTimesheet,
@@ -415,6 +417,7 @@ export async function lodgeTimesheet(input: {
   supervisorConfirmed: boolean
   signaturePng: string
   signedHours?: string
+  supervisorAway?: boolean
 }) {
   const current = await readSession()
   if (!current) return { ok: false as const, error: "Log in again." }
@@ -449,6 +452,26 @@ export async function markTimesheetQueried(sheetId: string, note?: string) {
   if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
   const result = await queryTimesheet(await ctx(), current.worker.id, sheetId, note)
   if (result.ok) refresh()
+  return result
+}
+
+export async function confirmHoursByPhone(sheetId: string, note: string) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const result = await confirmTimesheetByPhone(await ctx(), current.worker.id, sheetId, note)
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/timesheets")
+    revalidatePath("/portal/timesheet/" + sheetId)
+  }
+  return result
+}
+
+export async function chaseUnsignedHours(offerId: string) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const result = await chaseUnsignedShift(await ctx(), current.worker.id, offerId)
+  if (result.ok) revalidatePath("/portal/admin/timesheets")
   return result
 }
 

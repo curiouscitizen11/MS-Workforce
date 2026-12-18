@@ -47,9 +47,10 @@ import {
   requiredPhotoSlots,
   slotsFromWorker,
 } from "@/lib/portal/ticket-photos"
-import { breakChoiceProblem, formatHours, hoursSignStamp, hoursWarnings, onQuarterHour, paidHours } from "@/lib/portal/hours"
+import { breakChoiceProblem, hoursSignStamp, hoursWarnings, onQuarterHour, paidHours } from "@/lib/portal/hours"
 import { contactAsk, contactSentence } from "@/lib/portal/business-phone"
 import { olderThanDays, payWeek, timesheetIsSigned, timesheetReminder, weekContaining } from "@/lib/portal/pay"
+import { includeInThursdaySiteEmail, siteHoursEmailLine, timesheetCountsAsSigned } from "@/lib/portal/unsigned"
 import { randomInt } from "crypto"
 import { newId, sha256 } from "@/lib/portal/id"
 import { INDUCTION_VERSION, QUESTIONS, scoreAnswers } from "@/lib/portal/induction"
@@ -1236,6 +1237,8 @@ export async function submitTimesheet(
     supervisorConfirmed: boolean
     signaturePng: string
     signedHours?: string
+    /** Worker could not get a signature. The site contact confirms it on Thursday. */
+    supervisorAway?: boolean
     ip?: string
     userAgent?: string
   },
@@ -1276,6 +1279,12 @@ export async function submitTimesheet(
   if (!input.workerConfirmed) return fail("Check the hours before you hand the phone over.")
   if (typeof input.incident !== "boolean") return fail("Say whether there was an incident today.")
   if (input.incident && !input.incidentNote?.trim()) return fail("Tell us what happened.")
+  const tasks = workDoneText(input.tasks, input.taskNote)
+  const taskProblem = workDoneProblem(typeof input.tasks === "string" ? input.tasks : tasks)
+  if (taskProblem) return fail(taskProblem)
+  if (input.supervisorAway) {
+    return saveAwaitingSignOff(ctx, input, offer, worker, hours.hours, warnings, tasks)
+  }
   if (!input.supervisorConfirmed) return fail("The supervisor needs to tick the hours as correct.")
   const supervisorName = input.supervisorName.trim()
   if (!supervisorName) return fail("The supervisor needs to type their name.")
@@ -1288,9 +1297,6 @@ export async function submitTimesheet(
   if (!input.signaturePng?.startsWith("data:image/") || input.signaturePng.length > 1_500_000) {
     return fail("The supervisor needs to sign on the screen.")
   }
-  const tasks = workDoneText(input.tasks, input.taskNote)
-  const taskProblem = workDoneProblem(typeof input.tasks === "string" ? input.tasks : tasks)
-  if (taskProblem) return fail(taskProblem)
   const sensitive = texts([supervisorName, supervisorEmail, tasks, input.incidentNote])
   if (sensitive) return fail(sensitive)
   const existing = (await ctx.store.timesheets.all()).find(
@@ -1364,6 +1370,82 @@ export async function submitTimesheet(
   return { ok: true as const, id: sheet.id, hours: hours.hours, warnings, status: sheet.status, afterCutoff: week.afterCutoff, payDay: week.payDay }
 }
 
+async function saveAwaitingSignOff(
+  ctx: Ctx,
+  input: {
+    workerId: string
+    workDate: string
+    start: string
+    finish: string
+    breakMinutes: number
+    breakStart?: string
+    incident: boolean
+    incidentNote?: string
+    supervisorName: string
+  },
+  offer: Offer,
+  worker: Worker,
+  totalHours: number,
+  warnings: ReturnType<typeof hoursWarnings>,
+  tasks: string,
+) {
+  const supervisorName = input.supervisorName.trim()
+  if (!supervisorName) return fail("Type the supervisor's name.")
+  const sensitive = texts([supervisorName, tasks, input.incidentNote])
+  if (sensitive) return fail(sensitive)
+  const existing = (await ctx.store.timesheets.all()).find(
+    (sheet) => sheet.workerId === input.workerId && sheet.placementRef === offer.placementRef && sheet.workDate === input.workDate,
+  )
+  if (existing?.status === "Approved") {
+    return fail("These hours are approved for pay. " + contactSentence() + ".")
+  }
+  const breakMinutes = Number(input.breakMinutes)
+  const week = existing?.payWeek
+    ? { label: existing.payWeek, payDay: existing.payDay || "", afterCutoff: Boolean(existing.afterCutoff) }
+    : payWeek(ctx.now)
+  const sheet: Timesheet = {
+    id: existing?.id || newId("ts"),
+    workerId: worker.id,
+    offerId: offer.id,
+    placementRef: offer.placementRef,
+    workDate: input.workDate,
+    start: input.start,
+    finish: input.finish,
+    breakMinutes,
+    breakStart: breakMinutes === 0 ? undefined : input.breakStart?.trim(),
+    totalHours,
+    tasks,
+    incident: input.incident,
+    incidentNote: input.incident ? input.incidentNote?.trim() : undefined,
+    workerConfirmedAt: ctx.now.toISOString(),
+    status: "Awaiting sign-off",
+    supervisorName,
+    plannedSigner: offer.timesheetSigner,
+    signerMismatch: false,
+    payWeek: week.label,
+    payDay: week.payDay,
+    afterCutoff: week.afterCutoff,
+    corrected: existing?.corrected || false,
+    source: "Portal",
+    workerName: worker.name,
+    siteName: offer.siteName,
+    suburb: offer.suburb,
+  }
+  await ctx.store.timesheets.save(sheet)
+  await enqueue(ctx, "timesheets", timesheetNotionProperties(sheet))
+  if (sheet.incident) {
+    const alert = worker.name + " reported an incident on " + formatDate(sheet.workDate) + ". " + (sheet.incidentNote || "")
+    try {
+      if (textsOpen(ctx)) await ctx.notify.sms(adminMobile(), alert)
+      await ctx.notify.email({ to: adminEmail(), subject: "Incident — " + worker.name, body: alert })
+    } catch {
+      // The hours are already saved. A failed alert must not hide them.
+    }
+  }
+  await audit(ctx, worker.id, "timesheet-awaiting-sign-off", sheet.id, supervisorName)
+  return { ok: true as const, id: sheet.id, hours: totalHours, warnings, status: sheet.status, afterCutoff: week.afterCutoff, payDay: week.payDay }
+}
+
 function timeMinutes(value: string) {
   const [hour, minute] = value.split(":").map(Number)
   return hour * 60 + minute
@@ -1409,11 +1491,14 @@ export async function correctTimesheet(
   sheet.breakMinutes = breakMinutes
   sheet.breakStart = breakMinutes === 0 ? undefined : patch.breakStart?.trim()
   sheet.totalHours = hours.hours
-  sheet.signaturePng = undefined
-  sheet.supervisorName = undefined
-  sheet.supervisorEmail = undefined
-  sheet.approvedAt = undefined
-  sheet.status = "Submitted"
+  const keepSignOff = sheet.status === "Awaiting sign-off" || sheet.status === "Confirmed by phone"
+  if (!keepSignOff) {
+    sheet.signaturePng = undefined
+    sheet.supervisorName = undefined
+    sheet.supervisorEmail = undefined
+    sheet.approvedAt = undefined
+    sheet.status = "Submitted"
+  }
   sheet.corrected = true
   await ctx.store.timesheets.save(sheet)
   await enqueue(ctx, "timesheets", timesheetNotionProperties(sheet))
@@ -1427,9 +1512,12 @@ export async function approveTimesheetForPay(ctx: Ctx, adminId: string, sheetId:
   const sheet = await ctx.store.timesheets.get(sheetId)
   if (!sheet) return fail("That timesheet is not signed.")
   if (sheet.status === "Approved") return fail("These hours are already approved for pay.")
-  if (!sheet.signaturePng || !sheet.supervisorName || !sheet.supervisorEmail) {
+  if (sheet.status === "Awaiting sign-off") return fail("Confirm by phone, or wait for the site to sign.")
+  const phoneConfirmed = sheet.status === "Confirmed by phone"
+  if (!phoneConfirmed && (!sheet.signaturePng || !sheet.supervisorName || !sheet.supervisorEmail)) {
     return fail("This timesheet needs a supervisor signature first.")
   }
+  if (phoneConfirmed && !sheet.supervisorName?.trim()) return fail("The supervisor's name is missing.")
   sheet.status = "Approved"
   sheet.approvedAt = ctx.now.toISOString()
   await ctx.store.timesheets.save(sheet)
@@ -1450,6 +1538,55 @@ export async function queryTimesheet(ctx: Ctx, adminId: string, sheetId: string,
   await enqueue(ctx, "timesheets", timesheetNotionProperties(sheet))
   await audit(ctx, adminId, "timesheet-queried", sheet.id, before)
   return { ok: true as const }
+}
+
+export async function confirmTimesheetByPhone(ctx: Ctx, adminId: string, sheetId: string, note: string) {
+  const admin = await ctx.store.workers.get(adminId)
+  if (!admin || admin.role !== "admin") return fail("Marek's login is required.")
+  const sheet = await ctx.store.timesheets.get(sheetId)
+  if (!sheet || sheet.status !== "Awaiting sign-off") return fail("Only hours waiting for sign-off can be confirmed by phone.")
+  const trimmed = note.trim()
+  if (!trimmed) return fail("Add a short note about the phone call.")
+  if (trimmed.length > 200) return fail("Keep the note to a short line.")
+  const sensitive = texts([trimmed])
+  if (sensitive) return fail(sensitive)
+  sheet.status = "Confirmed by phone"
+  sheet.phoneConfirmNote = trimmed
+  await ctx.store.timesheets.save(sheet)
+  await enqueue(ctx, "timesheets", timesheetNotionProperties(sheet))
+  await audit(ctx, adminId, "timesheet-confirmed-by-phone", sheet.id, trimmed)
+  return { ok: true as const, id: sheet.id }
+}
+
+export async function chaseUnsignedShift(ctx: Ctx, adminId: string, offerId: string) {
+  const admin = await ctx.store.workers.get(adminId)
+  if (!admin || admin.role !== "admin") return fail("Marek's login is required.")
+  const offer = await ctx.store.offers.get(offerId)
+  if (!offer || offer.status !== "Accepted") return fail("That shift is not waiting for a signature.")
+  const today = sydneyToday(ctx.now)
+  if (offer.shiftDate > today) return fail("That shift has not happened yet.")
+  const sheets = await ctx.store.timesheets.all()
+  const existing = sheets.find((sheet) => sheet.workerId === offer.workerId && sheet.offerId === offer.id)
+  if (existing && timesheetCountsAsSigned(existing)) return fail("Those hours are already signed.")
+  if (existing) return fail("Those hours are already saved. Open the timesheet.")
+  const worker = await ctx.store.workers.get(offer.workerId)
+  if (!worker || worker.role !== "worker") return fail("Worker not found.")
+  const reminderId = "chase:" + offer.id + ":" + today
+  if (await ctx.store.reminders.get(reminderId)) return { ok: true as const, already: true as const }
+  const site = offer.siteName || offer.suburb
+  const body =
+    "Please log your hours for " + formatDate(offer.shiftDate) + " at " + site + " in the MS Workforce portal. They still need a signature."
+  await notifyMobile(ctx, worker, body, "Hours not signed yet")
+  await ctx.store.reminders.save({
+    id: reminderId,
+    workerId: worker.id,
+    ticket: "timesheet",
+    kind: "chase",
+    expiry: offer.shiftDate,
+    sentAt: ctx.now.toISOString(),
+  })
+  await audit(ctx, adminId, "timesheet-chase", offer.id)
+  return { ok: true as const, already: false as const }
 }
 
 export async function createOffers(
@@ -1865,7 +2002,7 @@ export async function runReminders(ctx: Ctx) {
   }
   if (parts.weekday.startsWith("Thu")) {
     const closed = weekContaining(addDays(today, -1))
-    const signed = sheets.filter((sheet) => sheet.status === "Approved" && sheet.payWeek === closed.label)
+    const signed = sheets.filter((sheet) => includeInThursdaySiteEmail(sheet.status) && sheet.payWeek === closed.label)
     const bySite = new Map<string, typeof signed>()
     for (const sheet of signed) {
       const offer = offers.find((item) => item.id === sheet.offerId)
@@ -1877,9 +2014,7 @@ export async function runReminders(ctx: Ctx) {
     for (const [email, list] of Array.from(bySite.entries())) {
       const id = "summary:" + closed.label + ":" + email
       if (await ctx.store.reminders.get(id)) continue
-      const lines = list.map(
-        (sheet) => sheet.workerName + " · " + sheet.workDate + " · " + formatHours(sheet.totalHours) + " hours · signed by " + (sheet.supervisorName || "supervisor"),
-      )
+      const lines = list.map((sheet) => siteHoursEmailLine(sheet))
       await ctx.notify.email({
         to: email,
         subject: "Hours for " + closed.label,

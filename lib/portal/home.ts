@@ -1,5 +1,5 @@
 import { formatHours } from "@/lib/portal/hours"
-import { datesInWeek, weekContaining } from "@/lib/portal/pay"
+import { datesInWeek, timesheetIsSigned, weekContaining } from "@/lib/portal/pay"
 
 type SummaryOffer = { workerId: string; status: string; shiftDate: string }
 type SummarySheet = { workerId: string; workDate: string; status: string; totalHours?: number; signaturePng?: string }
@@ -39,18 +39,13 @@ export function unsignedWeekDays(
     if (day > today) return false
     const worked = offers.some((offer) => offer.workerId === workerId && offer.status === "Accepted" && offer.shiftDate === day)
     if (!worked) return false
-    return !sheets.some(
-      (sheet) =>
-        sheet.workerId === workerId &&
-        sheet.workDate === day &&
-        (sheet.status === "Approved" || Boolean(sheet.signaturePng)),
-    )
+    return !sheets.some((sheet) => sheet.workerId === workerId && sheet.workDate === day && timesheetIsSigned(sheet))
   }).length
 }
 
 export function shiftsMissingSupervisorSign<T extends { id: string; workerId: string; status: string; shiftDate: string }>(
   offers: T[],
-  sheets: { workerId: string; offerId?: string; workDate: string; signaturePng?: string }[],
+  sheets: { workerId: string; offerId?: string; workDate: string; signaturePng?: string; status?: string }[],
   workerId: string,
   today: string,
 ) {
@@ -60,7 +55,7 @@ export function shiftsMissingSupervisorSign<T extends { id: string; workerId: st
       (sheet) =>
         sheet.workerId === workerId &&
         (sheet.offerId === offer.id || (!sheet.offerId && sheet.workDate === offer.shiftDate)) &&
-        Boolean(sheet.signaturePng),
+        timesheetIsSigned(sheet),
     )
     return !signed
   })

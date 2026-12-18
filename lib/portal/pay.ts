@@ -94,9 +94,9 @@ export function normaliseTimesheet<T extends { payWeek?: string; payFortnight?: 
   return next
 }
 
-/** A submitted or approved sheet with a signature has already been logged. */
+/** A signature, an approval, or a phone confirmation means the hours are no longer waiting. */
 export function timesheetIsSigned(sheet: { status?: string; signaturePng?: string }): boolean {
-  if (sheet.status === "Approved") return true
+  if (sheet.status === "Approved" || sheet.status === "Confirmed by phone") return true
   return Boolean(sheet.signaturePng)
 }
 

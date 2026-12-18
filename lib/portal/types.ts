@@ -399,7 +399,7 @@ export type Offer = {
   createdBy: string
 }
 
-export type TimesheetStatus = "Draft" | "Submitted" | "Approved" | "Queried"
+export type TimesheetStatus = "Draft" | "Submitted" | "Approved" | "Queried" | "Awaiting sign-off" | "Confirmed by phone"
 
 export type Timesheet = {
   id: string
@@ -429,6 +429,8 @@ export type Timesheet = {
   signatureIp?: string
   signatureUserAgent?: string
   approvedAt?: string
+  /** Short note when Marek confirms an unsigned sheet by phone. Not a new Notion column. */
+  phoneConfirmNote?: string
   /** Pay-week label, Thursday to Wednesday. */
   payWeek?: string
   payDay?: string
