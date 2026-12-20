@@ -4,6 +4,7 @@ import { portalMode } from "@/lib/portal/config"
 import { isThursday, parseCalendarDate } from "@/lib/portal/dates"
 import { ensurePortalSchema } from "@/lib/portal/db/migrate"
 import { NOTION_DATABASES, type NotionColumn, type NotionDatabaseSpec } from "@/lib/portal/notion/expected"
+import { inspectAdminRateConfig } from "@/lib/portal/rate-calculator"
 import { base32Decode } from "@/lib/portal/totp"
 
 export type ReadinessItem = {
@@ -99,6 +100,11 @@ function payAnchorItem(anchor: string): ReadinessItem {
   return item("PORTAL_PAY_ANCHOR", false, true, true, "Thursday")
 }
 
+function adminRateConfigItem(): ReadinessItem {
+  const checked = inspectAdminRateConfig(raw("ADMIN_RATE_CONFIG_JSON"))
+  return item("ADMIN_RATE_CONFIG_JSON", false, checked.present, checked.ok, checked.detail)
+}
+
 export function inspectConfig(): ReadinessItem[] {
   const mode = raw("PORTAL_MODE")
   const site = raw("NEXT_PUBLIC_SITE_URL")
@@ -150,6 +156,7 @@ export function inspectConfig(): ReadinessItem[] {
     ...twilioItems(),
     item("NEXT_PUBLIC_SITE_URL", true, Boolean(site), siteOk, siteDetail),
     payAnchorItem(anchor),
+    adminRateConfigItem(),
   ]
 }
 

@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { logOut } from "@/app/portal/actions"
 
-type Item = { href: string; label: string; icon: "home" | "shifts" | "hours" | "roster" | "me" | "tickets" | "inductions" | "safety" | "preferences" | "help" }
+type Item = { href: string; label: string; icon: "home" | "shifts" | "hours" | "roster" | "rates" | "me" | "tickets" | "inductions" | "safety" | "preferences" | "help" }
 
 const workerItems: Item[] = [
   { href: "/portal/tickets", label: "Tickets & training", icon: "tickets" },
@@ -20,6 +20,7 @@ const adminItems: Item[] = [
   { href: "/portal/admin/offers", label: "Shifts", icon: "shifts" },
   { href: "/portal/admin/timesheets", label: "Hours", icon: "hours" },
   { href: "/portal/admin/roster", label: "Roster", icon: "roster" },
+  { href: "/portal/admin/rates", label: "Charge rate calculator", icon: "rates" },
   { href: "/portal/me", label: "Me", icon: "me" },
   { href: "/portal/me#preferences", label: "Preferences", icon: "preferences" },
 ]
@@ -220,6 +221,14 @@ function RowIcon({ name }: { name: Item["icon"] | "logout" }) {
       <svg {...common}>
         <rect x="4" y="5" width="16" height="15" />
         <path d="M8 3.5v3M16 3.5v3M4 9h16M8 13h2M12 13h2M16 13h.01M8 17h2" />
+      </svg>
+    )
+  }
+  if (name === "rates") {
+    return (
+      <svg {...common}>
+        <rect x="5" y="3" width="14" height="18" />
+        <path d="M8 8h8M8 12h5M8 16h3" />
       </svg>
     )
   }

@@ -140,6 +140,46 @@ describe("readiness", () => {
     expect(rejected.connections.find((entry) => entry.name === "resend")?.detail).toBe("rejected")
   })
 
+  it("treats the admin rate config as optional and never echoes its values", () => {
+    vi.stubEnv("ADMIN_RATE_CONFIG_JSON", "")
+    expect(inspectConfig().find((entry) => entry.name === "ADMIN_RATE_CONFIG_JSON")).toMatchObject({
+      required: false,
+      present: false,
+      ok: true,
+      detail: "optional, using example data",
+    })
+    vi.stubEnv("ADMIN_RATE_CONFIG_JSON", "{not json")
+    expect(inspectConfig().find((entry) => entry.name === "ADMIN_RATE_CONFIG_JSON")).toMatchObject({
+      required: false,
+      present: true,
+      ok: false,
+      detail: "invalid JSON",
+    })
+    const liveLooking = JSON.stringify({
+      gstPercent: 10,
+      targetMarginPercent: 20,
+      marginPresets: [15, 20, 25],
+      daysPerWeek: 5,
+      hoursPerWeek: 38,
+      superPercent: 10,
+      dailyFares: 20,
+      publicLiabilityAnnual: 1000,
+      annualBillableHours: 2000,
+      payrollSoftwareMonthly: 50,
+      variableAdminPerHour: 1,
+      otherFixedOverheadsMonthly: 200,
+      includeFixedOverheads: true,
+      financingAnnualRatePercent: 10,
+      paymentTermsDays: 14,
+      roles: [{ id: "example-labourer", name: "Example labourer", payRate: 30, workersCompPercent: 5 }],
+    })
+    vi.stubEnv("ADMIN_RATE_CONFIG_JSON", liveLooking)
+    const item = inspectConfig().find((entry) => entry.name === "ADMIN_RATE_CONFIG_JSON")
+    expect(item).toMatchObject({ required: false, present: true, ok: true, detail: "set" })
+    expect(JSON.stringify(inspectConfig())).not.toContain("example-labourer")
+    expect(JSON.stringify(inspectConfig())).not.toContain("Example labourer")
+  })
+
   it("accepts a Thursday pay anchor and ignores any other weekday", () => {
     vi.stubEnv("PORTAL_PAY_ANCHOR", "2026-11-05")
     expect(inspectConfig().find((entry) => entry.name === "PORTAL_PAY_ANCHOR")).toMatchObject({ ok: true, detail: "Thursday" })

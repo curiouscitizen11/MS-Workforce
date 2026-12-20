@@ -133,3 +133,12 @@ export function PhotoIcon() {
     </Icon>
   )
 }
+
+export function RatesIcon() {
+  return (
+    <Icon>
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+      <path d="M8 8h8M8 12h5M8 16h3" />
+    </Icon>
+  )
+}
