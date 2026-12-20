@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { InviteWorker } from "@/components/portal/InviteWorker"
 import { DemoBanner, Heading, StatusChip, badgeLevel } from "@/components/portal/ui"
-import { ExpiringIcon, HoursIcon, PhotoIcon, RosterIcon, ShiftsIcon, TicketsIcon, Tile, WorkersIcon } from "@/components/portal/Tiles"
+import { ExpiringIcon, HoursIcon, PhotoIcon, RatesIcon, RosterIcon, ShiftsIcon, TicketsIcon, Tile, WorkersIcon } from "@/components/portal/Tiles"
 import { isMock } from "@/lib/portal/config"
 import { twilioReady } from "@/lib/portal/notify"
 import { expiringCredentials } from "@/lib/portal/expiring"
@@ -63,6 +63,7 @@ export default async function AdminHomePage() {
         <Tile href="/portal/admin/photos" label="Photos to approve" count={photos} countLabel={photos + " photos to approve"} icon={<PhotoIcon />} />
         <Tile href="#people" label="Workers" count={workers.length} countLabel={workers.length + " workers"} icon={<WorkersIcon />} />
         <Tile href="/portal/admin/roster" label="Roster" count={overVisa} countLabel={overVisa + " over visa hours"} icon={<RosterIcon />} />
+        <Tile href="/portal/admin/rates" label="Charge rate calculator" icon={<RatesIcon />} />
       </div>
       <InviteWorker sms={twilioReady()} />
       <p className="text-sm">

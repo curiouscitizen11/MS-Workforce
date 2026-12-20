@@ -49,6 +49,7 @@ Run that once per secret. Each result is 43 characters. Use a different result f
 | `TWILIO_AUTH_TOKEN` | No | With the other two Twilio values | 32 hex characters | Owner, later |
 | `TWILIO_FROM` | No | The Twilio number | `+` then 8 to 15 digits | Owner, later |
 | `PORTAL_PAY_ANCHOR` | No | First Thursday of the weekly pay calendar. Each week runs Thursday to Wednesday and is paid the following Thursday | `YYYY-MM-DD`. Blank uses `2026-11-05` | Owner |
+| `ADMIN_RATE_CONFIG_JSON` | No | Live figures for the admin charge rate calculator. Never prefix with `NEXT_PUBLIC_`. Leave blank to use generic example data | JSON object. Schema is in `lib/portal/rate-calculator.ts` | Owner |
 
 Set all three Twilio values, or none. One or two on their own does not turn texts on.
 
