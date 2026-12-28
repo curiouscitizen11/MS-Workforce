@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { portalHomeLoginRedirect, sessionCookieValue } from "@/lib/portal/session"
+import { portalAdminLoginRedirect, portalHomeLoginRedirect, sessionCookieValue } from "@/lib/portal/session"
 import type { Session } from "@/lib/portal/types"
 
 const session: Session = {
@@ -21,5 +21,22 @@ describe("signed-out portal home", () => {
     expect(portalHomeLoginRedirect("/portal", sessionCookieValue(session), now)).toBeNull()
     expect(portalHomeLoginRedirect("/portal/login", undefined, now)).toBeNull()
     expect(portalHomeLoginRedirect("/portal/offers", undefined, now)).toBeNull()
+  })
+})
+
+describe("signed-out admin desk", () => {
+  it("sends a signed-out visitor to the shared login and leaves a current session for the page check", () => {
+    const now = Date.parse("2026-11-13T04:00:00.000Z")
+    const adminSession = { ...session, workerId: "w-mav", role: "admin" as const }
+    expect(portalAdminLoginRedirect("/portal/admin", undefined, now)).toBe("/portal/login")
+    expect(portalAdminLoginRedirect("/portal/admin/", "", now)).toBe("/portal/login")
+    expect(portalAdminLoginRedirect("/portal/admin/rates", "not-a-session", now)).toBe("/portal/login")
+    const expired = sessionCookieValue({ ...adminSession, expiresAt: "2026-11-01T00:00:00.000Z" })
+    expect(portalAdminLoginRedirect("/portal/admin/rates", expired, now)).toBe("/portal/login")
+    expect(portalAdminLoginRedirect("/portal/admin", sessionCookieValue(adminSession), now)).toBeNull()
+    expect(portalAdminLoginRedirect("/portal/admin/rates", sessionCookieValue(session), now)).toBeNull()
+    expect(portalAdminLoginRedirect("/portal/login", undefined, now)).toBeNull()
+    expect(portalAdminLoginRedirect("/portal/login/admin", undefined, now)).toBeNull()
+    expect(portalAdminLoginRedirect("/portal", undefined, now)).toBeNull()
   })
 })

@@ -1,12 +1,6 @@
-/** @type {import('next').NextConfig} */
-const portalHeaders = [
-  { key: "X-Robots-Tag", value: "noindex, nofollow" },
-  { key: "X-Frame-Options", value: "DENY" },
-  { key: "Referrer-Policy", value: "same-origin" },
-  { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Permissions-Policy", value: "camera=(self), geolocation=()" },
-];
+import { portalSecurityHeaders, publicSecurityHeaders } from "./lib/security-headers.mjs"
 
+/** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
     agentUpgrade: "security",
@@ -16,11 +10,13 @@ const nextConfig = {
   },
   async headers() {
     return [
-      { source: "/portal", headers: portalHeaders },
-      { source: "/portal/:path*", headers: portalHeaders },
-      { source: "/api/portal/:path*", headers: portalHeaders },
-    ];
+      { source: "/", headers: publicSecurityHeaders() },
+      { source: "/:path*", headers: publicSecurityHeaders() },
+      { source: "/portal", headers: portalSecurityHeaders },
+      { source: "/portal/:path*", headers: portalSecurityHeaders },
+      { source: "/api/portal/:path*", headers: portalSecurityHeaders },
+    ]
   },
-};
+}
 
-export default nextConfig;
+export default nextConfig

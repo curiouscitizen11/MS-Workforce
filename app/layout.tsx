@@ -55,7 +55,7 @@ export const viewport: Viewport = {
 
 const organisation = {
   "@context": "https://schema.org",
-  "@type": "EmploymentAgency",
+  "@type": ["LocalBusiness", "EmploymentAgency"],
   name: SITE_NAME,
   url: SITE_URL,
   email: EMAIL,
