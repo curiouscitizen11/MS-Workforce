@@ -19,6 +19,7 @@ describe("browser safety headers", () => {
     expect(csp).toContain("form-action 'self'")
     expect(csp).not.toContain("vercel.live")
     expect(csp).not.toContain("unsafe-eval")
+    expect(csp).not.toContain("upgrade-insecure-requests")
     expect(csp).not.toContain("google")
     expect(csp).not.toContain("notion")
   })
