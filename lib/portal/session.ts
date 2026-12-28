@@ -206,9 +206,25 @@ export async function readSession(): Promise<{ session: Session; worker: Worker 
  */
 export function portalHomeLoginRedirect(pathname: string, sessionCookie: string | undefined, now = Date.now()): "/portal/login" | null {
   if (pathname !== "/portal" && pathname !== "/portal/") return null
-  const parsed = unpack<{ id: string; workerId: string; expiresAt: string }>(sessionCookie)
-  if (parsed?.id && parsed.workerId && parsed.expiresAt && Date.parse(parsed.expiresAt) >= now) return null
+  if (sessionCookieLooksCurrent(sessionCookie, now)) return null
   return "/portal/login"
+}
+
+/**
+ * Signed-out visits to the admin desk. Same cookie check as the portal home,
+ * so the request can redirect before the Loading screen. Page-level
+ * requireAdmin still runs for anyone who has a current-looking cookie.
+ * Destination matches requireUser: /portal/login, not the authenticator step.
+ */
+export function portalAdminLoginRedirect(pathname: string, sessionCookie: string | undefined, now = Date.now()): "/portal/login" | null {
+  if (pathname !== "/portal/admin" && pathname !== "/portal/admin/" && !pathname.startsWith("/portal/admin/")) return null
+  if (sessionCookieLooksCurrent(sessionCookie, now)) return null
+  return "/portal/login"
+}
+
+function sessionCookieLooksCurrent(sessionCookie: string | undefined, now: number) {
+  const parsed = unpack<{ id: string; workerId: string; expiresAt: string }>(sessionCookie)
+  return Boolean(parsed?.id && parsed.workerId && parsed.expiresAt && Date.parse(parsed.expiresAt) >= now)
 }
 
 export async function requireUser() {

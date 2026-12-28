@@ -6,16 +6,16 @@ import { SITE_URL } from "@/components/site";
 // whenever a page's content is edited. The dates are fixed on purpose: using today's date
 // for every page would tell search engines everything changed on every deploy.
 const pages: { route: string; lastModified: string }[] = [
-  { route: "", lastModified: "2026-11-06" },
-  { route: "/services", lastModified: "2026-11-06" },
-  { route: "/labourers-sydney", lastModified: "2026-11-06" },
-  { route: "/site-cleans-demolition-support", lastModified: "2026-11-06" },
-  { route: "/labour-hire-greater-sydney", lastModified: "2026-11-06" },
-  { route: "/clients", lastModified: "2026-11-06" },
-  { route: "/candidates", lastModified: "2026-11-06" },
-  { route: "/about", lastModified: "2026-11-06" },
-  { route: "/contact", lastModified: "2026-11-06" },
-  { route: "/privacy", lastModified: "2026-10-23" },
+  { route: "", lastModified: "2026-11-10" },
+  { route: "/services", lastModified: "2026-11-10" },
+  { route: "/labourers-sydney", lastModified: "2026-11-10" },
+  { route: "/site-cleans-demolition-support", lastModified: "2026-11-10" },
+  { route: "/labour-hire-greater-sydney", lastModified: "2026-11-10" },
+  { route: "/clients", lastModified: "2026-12-15" },
+  { route: "/candidates", lastModified: "2026-12-15" },
+  { route: "/about", lastModified: "2026-11-10" },
+  { route: "/contact", lastModified: "2026-12-15" },
+  { route: "/privacy", lastModified: "2026-12-15" },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
