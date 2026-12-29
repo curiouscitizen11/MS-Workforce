@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { TimesheetAdmin } from "@/components/portal/TimesheetAdmin"
+import { TimesheetHistory } from "@/components/portal/TimesheetHistory"
 import { WaitingForApproval } from "@/components/portal/Waiting"
 import { DemoBanner, Heading } from "@/components/portal/ui"
 import { isMock } from "@/lib/portal/config"
@@ -113,6 +114,7 @@ export default async function SignedTimesheetPage({ params }: { params: { id: st
       {worker.role !== "admin" && !workerCanEditTimesheet(sheet.status) ? (
         <p className="text-sm font-semibold">Approved for pay. These hours are locked.</p>
       ) : null}
+      {worker.role === "admin" ? <TimesheetHistory sheet={sheet} /> : null}
       <ContactLine lead="Something wrong?" />
       <Link href="/portal" className="pill pill-teal w-full">
         Back to home
@@ -126,6 +128,8 @@ export default async function SignedTimesheetPage({ params }: { params: { id: st
           breakStart={sheet.breakStart}
           status={sheet.status}
           signed={Boolean(sheet.signaturePng && sheet.supervisorName && sheet.supervisorEmail) || sheet.status === "Confirmed by phone"}
+          siteContactStatus={sheet.siteContactStatus}
+          siteContactNote={sheet.siteContactNote}
         />
       ) : null}
     </div>

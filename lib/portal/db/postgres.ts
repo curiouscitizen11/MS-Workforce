@@ -87,5 +87,8 @@ export function createPostgresStore(databaseUrl: string): Store {
     records: repo("records"),
     reminders: repo("reminders"),
     blobs: repo("blobs"),
+    builders: repo("builders"),
+    placements: repo("placements"),
+    rateCards: repo("rateCards"),
   }
 }

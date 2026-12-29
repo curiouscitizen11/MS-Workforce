@@ -101,6 +101,28 @@ export function formatDate(isoDate: string): string {
   }).format(date)
 }
 
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+/** Instant in Sydney time, for example 30 Dec 2026, 7:53 am AEDT. */
+export function formatSydneyDateTime(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  const parts = new Intl.DateTimeFormat("en-AU", {
+    timeZone: SYDNEY,
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZoneName: "short",
+  }).formatToParts(date)
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value || ""
+  const month = SHORT_MONTHS[Number(get("month")) - 1] || get("month")
+  const period = get("dayPeriod").toLowerCase()
+  return get("day") + " " + month + " " + get("year") + ", " + get("hour") + ":" + get("minute") + " " + period + " " + get("timeZoneName")
+}
+
 export function formatTime(value: string): string {
   const match = /^(\d{1,2}):(\d{2})$/.exec(value)
   if (!match) return value

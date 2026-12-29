@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { adjustTimesheet, approveTimesheet, confirmHoursByPhone, markTimesheetQueried } from "@/app/portal/actions"
+import { adjustTimesheet, approveTimesheet, confirmHoursByPhone, markTimesheetQueried, saveSiteContactReply } from "@/app/portal/actions"
 import { fieldClass } from "@/components/portal/ui"
 import { STANDARD_BREAK_MINUTES, parseTime } from "@/lib/portal/hours"
 
@@ -14,6 +14,8 @@ export function TimesheetAdmin({
   breakStart,
   status,
   signed,
+  siteContactStatus,
+  siteContactNote,
 }: {
   sheetId: string
   start: string
@@ -22,6 +24,8 @@ export function TimesheetAdmin({
   breakStart?: string
   status: string
   signed: boolean
+  siteContactStatus?: string
+  siteContactNote?: string
 }) {
   const router = useRouter()
   const [startValue, setStartValue] = useState(start)
@@ -30,6 +34,8 @@ export function TimesheetAdmin({
   const [breakAt, setBreakAt] = useState(breakStart || "")
   const [error, setError] = useState("")
   const [phoneNote, setPhoneNote] = useState("")
+  const [siteStatus, setSiteStatus] = useState(siteContactStatus || "pending")
+  const [siteNote, setSiteNote] = useState(siteContactNote || "")
   const [pending, startTransition] = useTransition()
   const short = useMemo(() => {
     const startMin = parseTime(startValue)
@@ -131,7 +137,7 @@ export function TimesheetAdmin({
           </label>
         ) : null}
       </fieldset>
-      <input name="note" aria-label="Correction note" placeholder="What changed" className={fieldClass} />
+      <input name="note" aria-label="Correction note" placeholder="Reason for this correction" className={fieldClass} />
       {error ? <p role="alert" className="text-sm font-semibold text-[#B91C1C]">{error}</p> : null}
       <button name="mode" value="correct" className="pill pill-teal w-full" disabled={pending}>
         Save correction
@@ -159,6 +165,48 @@ export function TimesheetAdmin({
           {signed ? "Approve for pay" : "Needs a supervisor signature"}
         </button>
       )}
+    </form>
+    <form
+      className="space-y-3 rounded-2xl border border-navy/10 bg-white p-3"
+      data-testid="site-contact-reply"
+      onSubmit={(event) => {
+        event.preventDefault()
+        startTransition(async () => {
+          const result = await saveSiteContactReply(sheetId, siteStatus, siteNote)
+          if (!result.ok) setError(result.error)
+          else router.refresh()
+        })
+      }}
+    >
+      <p className="text-sm font-semibold">Thursday site-contact reply</p>
+      <label className="block text-sm font-semibold" htmlFor="site-contact-status">
+        Status
+        <select
+          id="site-contact-status"
+          aria-label="Site contact status"
+          className={fieldClass}
+          value={siteStatus}
+          onChange={(event) => setSiteStatus(event.target.value)}
+        >
+          <option value="pending">Pending</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="disputed">Disputed</option>
+        </select>
+      </label>
+      <label className="block text-sm font-semibold" htmlFor="site-contact-note">
+        Note
+        <input
+          id="site-contact-note"
+          aria-label="Site contact note"
+          value={siteNote}
+          maxLength={300}
+          onChange={(event) => setSiteNote(event.target.value)}
+          className={fieldClass}
+        />
+      </label>
+      <button className="pill pill-line-dark w-full" disabled={pending}>
+        Save site-contact reply
+      </button>
     </form>
     </div>
   )

@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { RateCalculator } from "@/components/portal/RateCalculator"
 import { DemoBanner, Heading } from "@/components/portal/ui"
 import { isMock } from "@/lib/portal/config"
@@ -27,6 +28,11 @@ export default async function AdminRatesPage() {
             : EXAMPLE_RATE_BANNER}
         </p>
       ) : null}
+      <p className="text-sm">
+        <Link href="/portal/admin/rate-cards" className="inline-flex min-h-11 items-center font-semibold text-teal-600 underline">
+          Open rate cards
+        </Link>
+      </p>
       <RateCalculator config={loaded.config} />
     </div>
   )

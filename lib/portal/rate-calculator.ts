@@ -43,7 +43,7 @@
  *
  * Charge rate (ex-GST) = true cost / (1 - margin).
  * Super is applied to hourly pay plus the hourly fares allowance.
- * Workers compensation is applied to hourly pay plus super.
+ * Workers compensation is applied to hourly pay plus fares plus super.
  * Monthly and annual costs are spread across annual billable hours.
  * Financing is the cost of waiting to be paid, applied to cash costs already laid out.
  */
@@ -342,7 +342,7 @@ export function calculateChargeRate(input: RateCalculatorInput): RateCalculatorR
   const payRate = safe(input.payRate)
   const faresPerHour = hoursPerWeek > 0 ? (safe(input.dailyFares) * daysPerWeek) / hoursPerWeek : 0
   const superPerHour = (safe(input.superPercent) / 100) * (payRate + faresPerHour)
-  const workersCompPerHour = (safe(input.workersCompPercent) / 100) * (payRate + superPerHour)
+  const workersCompPerHour = (safe(input.workersCompPercent) / 100) * (payRate + faresPerHour + superPerHour)
   const liabilityPerHour = perHourFromAnnual(safe(input.publicLiabilityAnnual), safe(input.annualBillableHours))
   const payrollPerHour = perHourFromAnnual(safe(input.payrollSoftwareMonthly) * 12, safe(input.annualBillableHours))
   const adminPerHour = safe(input.variableAdminPerHour)
@@ -377,7 +377,7 @@ export function calculateChargeRate(input: RateCalculatorInput): RateCalculatorR
       id: "workers-comp",
       label: "Workers compensation",
       perHour: workersCompPerHour,
-      description: "Insurance on hourly pay plus super.",
+      description: "Insurance on hourly pay plus fares plus super.",
     },
     {
       id: "liability",

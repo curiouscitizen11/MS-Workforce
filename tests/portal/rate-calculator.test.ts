@@ -54,6 +54,38 @@ describe("charge rate calculator", () => {
     expect(withOverheads.trueCost - without.trueCost).toBeGreaterThan(overheadLine?.perHour || 0)
   })
 
+  it("includes fares in the workers compensation base, matching the spreadsheet labourer figures", () => {
+    const result = calculateChargeRate({
+      payRate: 35.55,
+      dailyFares: 22.41,
+      daysPerWeek: 5,
+      hoursPerWeek: 38,
+      superPercent: 12,
+      workersCompPercent: 3.224,
+      publicLiabilityAnnual: 3000,
+      annualBillableHours: 6433,
+      payrollSoftwareMonthly: 97.27,
+      variableAdminPerHour: 1.5,
+      otherFixedOverheadsMonthly: 765.5,
+      includeFixedOverheads: true,
+      financingAnnualRatePercent: 10,
+      paymentTermsDays: 22,
+      targetMarginPercent: 20,
+      gstPercent: 10,
+    })
+    const pay = result.lines.find((line) => line.id === "pay")?.perHour || 0
+    const fares = result.lines.find((line) => line.id === "fares")?.perHour || 0
+    const superLine = result.lines.find((line) => line.id === "super")?.perHour || 0
+    const workers = result.lines.find((line) => line.id === "workers-comp")?.perHour || 0
+    expect(fares).toBeCloseTo((22.41 * 5) / 38, 10)
+    expect(superLine).toBeCloseTo(0.12 * (pay + fares), 10)
+    expect(workers).toBeCloseTo(0.03224 * (pay + fares + superLine), 10)
+    expect(workers).toBeCloseTo(1.3901, 4)
+    expect(workers).not.toBeCloseTo(1.2951, 4)
+    expect(result.chargeExGst).toBeCloseTo(60.47, 2)
+    expect(result.trueCost).toBeCloseTo(48.37, 2)
+  })
+
   it("spreads fares, super, workers compensation and financing into the hourly cost", () => {
     const result = calculateChargeRate(inputsFromConfig(EXAMPLE_RATE_CONFIG))
     const pay = result.lines.find((line) => line.id === "pay")?.perHour || 0
@@ -63,7 +95,7 @@ describe("charge rate calculator", () => {
     expect(pay).toBe(30)
     expect(fares).toBeCloseTo((20 * 5) / 38, 10)
     expect(superLine).toBeCloseTo(0.1 * (pay + fares), 10)
-    expect(workers).toBeCloseTo(0.05 * (pay + superLine), 10)
+    expect(workers).toBeCloseTo(0.05 * (pay + fares + superLine), 10)
     const cash = result.lines.filter((line) => line.id !== "financing").reduce((sum, line) => sum + line.perHour, 0)
     expect(result.lines.find((line) => line.id === "financing")?.perHour).toBeCloseTo(cash * 0.1 * (14 / 365), 10)
     expect(result.trueCost).toBeCloseTo(result.lines.reduce((sum, line) => sum + line.perHour, 0), 10)
