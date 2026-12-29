@@ -1,3 +1,4 @@
+import { formatSydneyDateTime } from "@/lib/portal/dates"
 import { formatHours } from "@/lib/portal/hours"
 import type { Timesheet } from "@/lib/portal/types"
 
@@ -15,7 +16,7 @@ export function TimesheetHistory({ sheet }: { sheet: Timesheet }) {
           <p className="text-sm text-navy/70">
             {snapshot.faresApplicable ? "Fares apply" : "Fares do not apply"} · Source: {snapshot.rateSource}
           </p>
-          <p className="text-sm text-navy/70">Locked {snapshot.snapshotAt}</p>
+          <p className="text-sm text-navy/70">Locked {formatSydneyDateTime(snapshot.snapshotAt)}</p>
         </section>
       ) : null}
       {original ? (
@@ -48,7 +49,7 @@ export function TimesheetHistory({ sheet }: { sheet: Timesheet }) {
                   Version {index + 2}: {correction.start}–{correction.finish} · {formatHours(correction.totalHours)} hours
                 </p>
                 <p className="text-navy/70">
-                  {correction.editorName} · {correction.at}
+                  {correction.editorName} · {formatSydneyDateTime(correction.at)}
                 </p>
                 <p>{correction.reason}</p>
               </li>

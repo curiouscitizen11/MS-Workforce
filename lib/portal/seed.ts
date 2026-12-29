@@ -13,7 +13,7 @@ import {
   type Worker,
 } from "@/lib/portal/types"
 
-export const SEED_VERSION = 11
+export const SEED_VERSION = 12
 
 export const WHAT_TO_BRING =
   "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce."
@@ -21,7 +21,7 @@ export const WHAT_TO_BRING =
 export const DEMO_SIGNATURE =
   "data:image/svg+xml," +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="90" viewBox="0 0 320 90"><path d="M12 58c28-36 42-8 58 2 18 12 14-30 36-28 22 2 8 40 28 36 18-4 22-40 46-24 20 14 8 32 30 24" fill="none" stroke="#0A2540" stroke-width="2.5" stroke-linecap="round"/><path d="M210 60c18-8 30-2 46 4" fill="none" stroke="#0A2540" stroke-width="2" stroke-linecap="round"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="90" viewBox="0 0 320 90"><path d="M12 58c28-36 42-8 58 2 18 12 14-30 36-28 22 2 8 40 28 36 18-4 22-40 46-24 20 14 8 32 30 24" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/><path d="M210 60c18-8 30-2 46 4" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/></svg>',
   )
 
 export type SeedData = {

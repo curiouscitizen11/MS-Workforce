@@ -4,7 +4,39 @@ import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { saveAdminBuilder, saveAdminPlacement, saveAdminRateCard } from "@/app/portal/actions"
 import { fieldClass } from "@/components/portal/ui"
+import { formatAuDate } from "@/lib/portal/dates"
 import type { Builder, Placement, RateCard, Worker } from "@/lib/portal/types"
+
+function DateField({
+  id,
+  name,
+  label,
+  required,
+}: {
+  id: string
+  name: string
+  label: string
+  required?: boolean
+}) {
+  const [value, setValue] = useState("")
+  return (
+    <label className="block text-sm font-semibold" htmlFor={id}>
+      {label}
+      <input
+        id={id}
+        name={name}
+        type="date"
+        className={fieldClass}
+        required={required}
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+      />
+      <span className="mt-1 block text-xs font-normal text-navy/70">
+        {value ? formatAuDate(value) : "Day, month and year"}
+      </span>
+    </label>
+  )
+}
 
 export function RateCardsAdmin({
   builders,
@@ -164,8 +196,9 @@ export function RateCardsAdmin({
                 {card.faresApplicable ? " · Fares apply" : " · No fares"}
               </p>
               <p className="text-navy/70">
-                From {card.startDate}
-                {card.endDate ? " to " + card.endDate : ""}
+                From {formatAuDate(card.startDate)}
+                {card.endDate ? " to " + formatAuDate(card.endDate) : ""}
+                {card.agreedOn ? " · Agreed " + formatAuDate(card.agreedOn) : ""}
                 {card.placementRef ? " · " + card.placementRef : ""}
               </p>
             </li>
@@ -276,22 +309,13 @@ export function RateCardsAdmin({
             Overtime charge rate (optional)
             <input id="rate-ot" name="overtimeChargeRate" className={fieldClass} inputMode="decimal" />
           </label>
-          <label className="block text-sm font-semibold" htmlFor="rate-start">
-            Start date
-            <input id="rate-start" name="startDate" type="date" className={fieldClass} required />
-          </label>
-          <label className="block text-sm font-semibold" htmlFor="rate-end">
-            End date
-            <input id="rate-end" name="endDate" type="date" className={fieldClass} />
-          </label>
+          <DateField id="rate-start" name="startDate" label="Start date" required />
+          <DateField id="rate-end" name="endDate" label="End date" />
           <label className="block text-sm font-semibold" htmlFor="rate-agreed-by">
             Agreed by
             <input id="rate-agreed-by" name="agreedBy" className={fieldClass} />
           </label>
-          <label className="block text-sm font-semibold" htmlFor="rate-agreed-on">
-            Agreed on
-            <input id="rate-agreed-on" name="agreedOn" type="date" className={fieldClass} />
-          </label>
+          <DateField id="rate-agreed-on" name="agreedOn" label="Agreed on" />
           <button className="pill pill-teal w-full" disabled={pending}>
             Save rate card
           </button>
