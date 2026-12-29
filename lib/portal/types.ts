@@ -441,6 +441,116 @@ export type Timesheet = {
   siteName?: string
   suburb?: string
   confirmationSentAt?: string
+  /** Locked at approval. Later rate-card edits must not change this. Portal database only. */
+  rateSnapshot?: RateSnapshot
+  /** Version 1 of the signed hours. Never overwritten by a later correction. */
+  originalSigned?: TimesheetSignedVersion
+  corrections?: TimesheetCorrection[]
+  siteContactStatus?: SiteContactStatus
+  siteContactNote?: string
+  siteContactAt?: string
+}
+
+export const RATE_CARD_LEVELS = ["placement", "client", "role-worker"] as const
+export type RateCardLevel = (typeof RATE_CARD_LEVELS)[number]
+
+export const SITE_CONTACT_STATUSES = ["pending", "confirmed", "disputed"] as const
+export type SiteContactStatus = (typeof SITE_CONTACT_STATUSES)[number]
+
+export type Builder = {
+  id: string
+  name: string
+  notes?: string
+}
+
+export type Placement = {
+  id: string
+  placementRef: string
+  builderId: string
+  role: string
+  siteName?: string
+  suburb?: string
+  workerIds?: string[]
+  startDate?: string
+  endDate?: string
+  /** Existing free-text rates stay available. Numeric cards live on RateCard. */
+  rateToClientText?: string
+  rateToWorkerText?: string
+}
+
+export type RateCard = {
+  id: string
+  level: RateCardLevel
+  placementId?: string
+  placementRef?: string
+  builderId?: string
+  workerId?: string
+  role: string
+  payRate: number
+  chargeRate: number
+  faresApplicable: boolean
+  dailyFares?: number
+  saturdayChargeRate?: number
+  sundayChargeRate?: number
+  publicHolidayChargeRate?: number
+  overtimeChargeRate?: number
+  workersCompPercent?: number
+  superPercent?: number
+  startDate: string
+  endDate?: string
+  agreedBy?: string
+  agreedOn?: string
+}
+
+export type RateSnapshot = {
+  payRateUsed: number
+  chargeRateUsed: number
+  faresApplicable: boolean
+  rateSource: RateCardLevel
+  snapshotAt: string
+  rateCardId: string
+  dailyFares?: number
+  workersCompPercent?: number
+  superPercent?: number
+  saturdayChargeRate?: number
+  sundayChargeRate?: number
+  publicHolidayChargeRate?: number
+  overtimeChargeRate?: number
+}
+
+export type TimesheetSignedVersion = {
+  start: string
+  finish: string
+  breakMinutes: number
+  breakStart?: string
+  totalHours: number
+  supervisorName?: string
+  supervisorEmail?: string
+  supervisorRole?: string
+  signaturePng?: string
+  signatureIp?: string
+  signatureUserAgent?: string
+  status: TimesheetStatus
+  approvedAt?: string
+}
+
+export type TimesheetCorrection = {
+  at: string
+  editorId: string
+  editorName: string
+  reason: string
+  start: string
+  finish: string
+  breakMinutes: number
+  breakStart?: string
+  totalHours: number
+  previous: {
+    start: string
+    finish: string
+    breakMinutes: number
+    breakStart?: string
+    totalHours: number
+  }
 }
 
 export type HeadshotStatus = "Pending" | "Approved" | "Rejected"

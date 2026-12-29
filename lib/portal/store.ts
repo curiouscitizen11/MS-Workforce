@@ -5,6 +5,7 @@ import { normaliseTimesheet } from "@/lib/portal/pay"
 import { buildSeed, SEED_VERSION, type SeedData } from "@/lib/portal/seed"
 import type {
   AuditEvent,
+  Builder,
   InductionAttempt,
   InductionRecord,
   MagicToken,
@@ -12,7 +13,9 @@ import type {
   Offer,
   OtpChallenge,
   OutboxItem,
+  Placement,
   PortalDocument,
+  RateCard,
   ReminderLog,
   Session,
   StoredBlob,
@@ -47,6 +50,9 @@ export type Store = {
   records: Repo<InductionRecord>
   reminders: Repo<ReminderLog>
   blobs: Repo<StoredBlob>
+  builders: Repo<Builder>
+  placements: Repo<Placement>
+  rateCards: Repo<RateCard>
 }
 
 const KEYS = [
@@ -64,6 +70,9 @@ const KEYS = [
   "records",
   "reminders",
   "blobs",
+  "builders",
+  "placements",
+  "rateCards",
 ] as const
 
 type MemoryDb = SeedData
@@ -128,7 +137,14 @@ function timesheetRepo(rows: Timesheet[], persist: () => void): WorkerRepo<Times
   }
 }
 
+function ensureCollections(db: MemoryDb) {
+  for (const key of KEYS) {
+    if (!Array.isArray(db[key])) db[key] = []
+  }
+}
+
 function bind(db: MemoryDb, persist: () => void): Store {
+  ensureCollections(db)
   return {
     workers: repoOf(db.workers, persist),
     offers: workerRepo(db.offers, persist),
@@ -144,6 +160,9 @@ function bind(db: MemoryDb, persist: () => void): Store {
     records: repoOf(db.records, persist),
     reminders: repoOf(db.reminders, persist),
     blobs: repoOf(db.blobs, persist),
+    builders: repoOf(db.builders, persist),
+    placements: repoOf(db.placements, persist),
+    rateCards: repoOf(db.rateCards, persist),
   }
 }
 

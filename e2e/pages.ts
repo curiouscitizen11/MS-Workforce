@@ -49,4 +49,7 @@ export const adminPages = [
   ["admin-photos", "/portal/admin/photos"],
   ["admin-ready", "/portal/admin/ready"],
   ["admin-worker", "/portal/admin/workers/w-sam"],
+  ["admin-rates", "/portal/admin/rates"],
+  ["admin-rate-cards", "/portal/admin/rate-cards"],
+  ["admin-timesheet", "/portal/timesheet/ts-sam-yest"],
 ]

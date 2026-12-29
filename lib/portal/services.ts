@@ -81,9 +81,13 @@ import {
   type Session,
   type Ticket,
   type TicketType,
+  SITE_CONTACT_STATUSES,
+  type SiteContactStatus,
   type Timesheet,
   type Worker,
 } from "@/lib/portal/types"
+import { lookupFromTimesheet, resolveRateCard, snapshotFromRate } from "@/lib/portal/rate-cards"
+import { appendCorrection, preserveOriginalSigned } from "@/lib/portal/timesheet-history"
 import { z } from "zod"
 
 export type Ctx = {
@@ -1478,6 +1482,11 @@ export async function correctTimesheet(
     sheet.breakMinutes !== breakMinutes ||
     (sheet.breakStart || "") !== nextBreakStart
   if (!changed) return { ok: true as const, id: sheet.id }
+  const reason = patch.note?.trim() || ""
+  if (!reason) return fail("Add a reason for this correction.")
+  if (reason.length > 300) return fail("Keep the correction reason shorter.")
+  const sensitive = texts([reason])
+  if (sensitive) return fail(sensitive)
   const before = JSON.stringify({
     start: sheet.start,
     finish: sheet.finish,
@@ -1486,24 +1495,40 @@ export async function correctTimesheet(
     totalHours: sheet.totalHours,
     status: sheet.status,
   })
-  sheet.start = patch.start
-  sheet.finish = patch.finish
-  sheet.breakMinutes = breakMinutes
-  sheet.breakStart = breakMinutes === 0 ? undefined : patch.breakStart?.trim()
-  sheet.totalHours = hours.hours
-  const keepSignOff = sheet.status === "Awaiting sign-off" || sheet.status === "Confirmed by phone"
-  if (!keepSignOff) {
-    sheet.signaturePng = undefined
-    sheet.supervisorName = undefined
-    sheet.supervisorEmail = undefined
-    sheet.approvedAt = undefined
-    sheet.status = "Submitted"
+  const previous = {
+    start: sheet.start,
+    finish: sheet.finish,
+    breakMinutes: sheet.breakMinutes,
+    breakStart: sheet.breakStart,
+    totalHours: sheet.totalHours,
   }
-  sheet.corrected = true
-  await ctx.store.timesheets.save(sheet)
-  await enqueue(ctx, "timesheets", timesheetNotionProperties(sheet))
-  await audit(ctx, adminId, "timesheet-corrected", sheet.id, before + (patch.note ? " " + patch.note : ""))
-  return { ok: true as const, id: sheet.id }
+  const kept = preserveOriginalSigned(sheet)
+  const next = appendCorrection(
+    {
+      ...kept,
+      start: patch.start,
+      finish: patch.finish,
+      breakMinutes,
+      breakStart: breakMinutes === 0 ? undefined : patch.breakStart?.trim(),
+      totalHours: hours.hours,
+    },
+    {
+      at: ctx.now.toISOString(),
+      editorId: admin.id,
+      editorName: admin.name,
+      reason,
+      start: patch.start,
+      finish: patch.finish,
+      breakMinutes,
+      breakStart: breakMinutes === 0 ? undefined : patch.breakStart?.trim(),
+      totalHours: hours.hours,
+      previous,
+    },
+  )
+  await ctx.store.timesheets.save(next)
+  await enqueue(ctx, "timesheets", timesheetNotionProperties(next))
+  await audit(ctx, adminId, "timesheet-corrected", next.id, before + " " + reason)
+  return { ok: true as const, id: next.id }
 }
 
 export async function approveTimesheetForPay(ctx: Ctx, adminId: string, sheetId: string) {
@@ -1518,11 +1543,47 @@ export async function approveTimesheetForPay(ctx: Ctx, adminId: string, sheetId:
     return fail("This timesheet needs a supervisor signature first.")
   }
   if (phoneConfirmed && !sheet.supervisorName?.trim()) return fail("The supervisor's name is missing.")
-  sheet.status = "Approved"
-  sheet.approvedAt = ctx.now.toISOString()
+  if (sheet.rateSnapshot) return fail("These hours already have a locked rate snapshot.")
+  const offer = sheet.offerId ? await ctx.store.offers.get(sheet.offerId) : null
+  const placement = (await ctx.store.placements.all()).find((row) => row.placementRef === sheet.placementRef)
+  const role = offer?.roleName || placement?.role || ""
+  const resolved = resolveRateCard(lookupFromTimesheet(sheet, role), await ctx.store.rateCards.all(), await ctx.store.placements.all())
+  if (!resolved.ok) return fail(resolved.error)
+  const approvedAt = ctx.now.toISOString()
+  const next = preserveOriginalSigned({
+    ...sheet,
+    status: "Approved",
+    approvedAt,
+    rateSnapshot: snapshotFromRate(resolved.rate, approvedAt),
+    siteContactStatus: sheet.siteContactStatus || "pending",
+  })
+  await ctx.store.timesheets.save(next)
+  await enqueue(ctx, "timesheets", timesheetNotionProperties(next))
+  await audit(ctx, adminId, "timesheet-approved", next.id, next.rateSnapshot?.rateCardId)
+  return { ok: true as const, id: next.id }
+}
+
+export async function recordSiteContactReply(
+  ctx: Ctx,
+  adminId: string,
+  sheetId: string,
+  input: { status: string; note?: string },
+) {
+  const admin = await ctx.store.workers.get(adminId)
+  if (!admin || admin.role !== "admin") return fail("Marek's login is required.")
+  const sheet = await ctx.store.timesheets.get(sheetId)
+  if (!sheet || sheet.status === "Draft") return fail("That timesheet is not ready for a site-contact reply.")
+  const status = input.status.trim() as SiteContactStatus
+  if (!SITE_CONTACT_STATUSES.includes(status)) return fail("Choose pending, confirmed or disputed.")
+  const note = input.note?.trim() || ""
+  if (note.length > 300) return fail("Keep the site-contact note shorter.")
+  const sensitive = texts([note])
+  if (sensitive) return fail(sensitive)
+  sheet.siteContactStatus = status
+  sheet.siteContactNote = note || undefined
+  sheet.siteContactAt = ctx.now.toISOString()
   await ctx.store.timesheets.save(sheet)
-  await enqueue(ctx, "timesheets", timesheetNotionProperties(sheet))
-  await audit(ctx, adminId, "timesheet-approved", sheet.id)
+  await audit(ctx, adminId, "timesheet-site-contact", sheet.id, status + (note ? " " + note : ""))
   return { ok: true as const, id: sheet.id }
 }
 

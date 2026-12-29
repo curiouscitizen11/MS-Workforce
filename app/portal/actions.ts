@@ -37,6 +37,7 @@ import {
   confirmTimesheetByPhone,
   correctTimesheet,
   queryTimesheet,
+  recordSiteContactReply,
   submitTimesheet,
   verifyEmailOtp,
   verifyOtp,
@@ -462,6 +463,61 @@ export async function confirmHoursByPhone(sheetId: string, note: string) {
   if (result.ok) {
     refresh()
     revalidatePath("/portal/admin/timesheets")
+    revalidatePath("/portal/timesheet/" + sheetId)
+  }
+  return result
+}
+
+export async function saveAdminBuilder(input: { name: string; notes?: string }) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const { saveBuilder } = await import("@/lib/portal/rate-admin")
+  const result = await saveBuilder(await getStore(), input)
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/rate-cards")
+  }
+  return result.ok ? { ok: true as const } : result
+}
+
+export async function saveAdminPlacement(input: {
+  placementRef: string
+  builderId: string
+  role: string
+  siteName?: string
+  suburb?: string
+  rateToClientText?: string
+  rateToWorkerText?: string
+}) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const { savePlacement } = await import("@/lib/portal/rate-admin")
+  const result = await savePlacement(await getStore(), input)
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/rate-cards")
+  }
+  return result.ok ? { ok: true as const } : result
+}
+
+export async function saveAdminRateCard(input: Record<string, unknown>) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const { saveRateCard } = await import("@/lib/portal/rate-admin")
+  const result = await saveRateCard(await getStore(), input)
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/rate-cards")
+  }
+  return result.ok ? { ok: true as const } : result
+}
+
+export async function saveSiteContactReply(sheetId: string, status: string, note?: string) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const result = await recordSiteContactReply(await ctx(), current.worker.id, sheetId, { status, note })
+  if (result.ok) {
+    refresh()
     revalidatePath("/portal/timesheet/" + sheetId)
   }
   return result

@@ -1,9 +1,19 @@
 import { demoCardPng } from "@/lib/portal/demo-card"
 import { addDays, addMonths, sydneyToday } from "@/lib/portal/dates"
 import { payWeek, weekContaining } from "@/lib/portal/pay"
-import { blankTickets, type Offer, type PortalDocument, type StoredBlob, type Timesheet, type Worker } from "@/lib/portal/types"
+import {
+  blankTickets,
+  type Builder,
+  type Offer,
+  type Placement,
+  type PortalDocument,
+  type RateCard,
+  type StoredBlob,
+  type Timesheet,
+  type Worker,
+} from "@/lib/portal/types"
 
-export const SEED_VERSION = 10
+export const SEED_VERSION = 11
 
 export const WHAT_TO_BRING =
   "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce."
@@ -30,6 +40,9 @@ export type SeedData = {
   attempts: []
   records: []
   reminders: []
+  builders: Builder[]
+  placements: Placement[]
+  rateCards: RateCard[]
 }
 
 function baseWorker(partial: Pick<Worker, "id" | "name" | "mobile" | "status"> & Partial<Worker>, nowIso: string): Worker {
@@ -429,6 +442,28 @@ export function buildSeed(now = new Date()): SeedData {
       siteName: "Brookvale frame stage",
       suburb: "Brookvale",
       confirmationSentAt: nowIso,
+      siteContactStatus: "pending",
+      originalSigned: {
+        start: "07:00",
+        finish: "15:30",
+        breakMinutes: 30,
+        breakStart: "12:00",
+        totalHours: 8,
+        supervisorName: "Pat Riley",
+        supervisorRole: "Site supervisor",
+        signaturePng: DEMO_SIGNATURE,
+        status: "Approved",
+        approvedAt: nowIso,
+      },
+      rateSnapshot: {
+        payRateUsed: 30,
+        chargeRateUsed: 50,
+        faresApplicable: true,
+        rateSource: "placement",
+        snapshotAt: nowIso,
+        rateCardId: "rate-place-017",
+        dailyFares: 20,
+      },
     },
     {
       id: "ts-priya-away",
@@ -494,6 +529,77 @@ export function buildSeed(now = new Date()): SeedData {
   jordan.visaConditions = "Max 6 months with one employer"
   offers.push(...rosterDemoOffers(today, later, nowIso))
 
+  const builders: Builder[] = [{ id: "builder-example", name: "Example Build Co", notes: "Demo builder only." }]
+  const placementRefs = Array.from(new Set(offers.map((offer) => offer.placementRef)))
+  const placements: Placement[] = placementRefs.map((placementRef) => {
+    const offer = offers.find((row) => row.placementRef === placementRef)
+    return {
+      id: "place-" + placementRef.toLowerCase(),
+      placementRef,
+      builderId: "builder-example",
+      role: offer?.roleName || "Labourer",
+      siteName: offer?.siteName,
+      suburb: offer?.suburb,
+      rateToWorkerText: offer?.rateToWorker,
+      rateToClientText: "See rate card",
+    }
+  })
+  const rateCards: RateCard[] = [
+    {
+      id: "rate-role-labourer",
+      level: "role-worker",
+      role: "Labourer",
+      payRate: 30,
+      chargeRate: 50,
+      faresApplicable: true,
+      dailyFares: 20,
+      startDate: "2026-01-01",
+      agreedBy: "Marek",
+      agreedOn: "2026-01-01",
+    },
+    {
+      id: "rate-role-trade",
+      level: "role-worker",
+      role: "Trade assistant",
+      payRate: 32,
+      chargeRate: 52,
+      faresApplicable: true,
+      dailyFares: 20,
+      startDate: "2026-01-01",
+      agreedBy: "Marek",
+      agreedOn: "2026-01-01",
+    },
+    {
+      id: "rate-client-labourer",
+      level: "client",
+      builderId: "builder-example",
+      role: "Labourer",
+      payRate: 30,
+      chargeRate: 50,
+      faresApplicable: true,
+      dailyFares: 20,
+      startDate: "2026-01-01",
+      agreedBy: "Marek",
+      agreedOn: "2026-01-01",
+    },
+    {
+      id: "rate-place-017",
+      level: "placement",
+      placementId: "place-p-2026-017",
+      placementRef: "P-2026-017",
+      builderId: "builder-example",
+      role: "Labourer",
+      payRate: 30,
+      chargeRate: 50,
+      faresApplicable: true,
+      dailyFares: 20,
+      saturdayChargeRate: 70,
+      startDate: "2026-01-01",
+      agreedBy: "Marek",
+      agreedOn: "2026-01-01",
+    },
+  ]
+
   return {
     version: SEED_VERSION,
     workers: [mav, sam, alex, priya, jordan, casey],
@@ -510,5 +616,8 @@ export function buildSeed(now = new Date()): SeedData {
     attempts: [],
     records: [],
     reminders: [],
+    builders,
+    placements,
+    rateCards,
   }
 }
