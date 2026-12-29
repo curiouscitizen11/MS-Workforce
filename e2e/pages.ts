@@ -52,6 +52,8 @@ export const adminPages = [
   ["admin-rates", "/portal/admin/rates"],
   ["admin-rate-cards", "/portal/admin/rate-cards"],
   ["admin-invoices", "/portal/admin/invoices"],
+  ["admin-payroll", "/portal/admin/payroll"],
+  ["admin-reports", "/portal/admin/reports"],
   ["admin-missed", "/portal/admin/timesheets/missed"],
   ["admin-timesheet", "/portal/timesheet/ts-sam-yest"],
 ]

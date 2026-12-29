@@ -71,7 +71,9 @@ test.describe("demo flows", { tag: "@smoke" }, () => {
   test("book labour rejects an end date before the start and accepts a typed role", async ({ page }) => {
     await page.goto("/portal/book-labour")
     const slot = bookingSlot(test.info().project.name)
-    await page.getByLabel("Company name").fill("Client " + slot + " Build")
+    const company = page.getByLabel("Company name")
+    await company.fill("Client " + slot + " Build")
+    await expect(company).toHaveValue("Client " + slot + " Build")
     await page.getByLabel("Your name").fill("Client Contact")
     await page.getByLabel("Phone").fill("0299991111")
     await page.getByLabel("Email").fill("msworkforce.ops+client" + slot + "@mail.grokbot.com")
@@ -83,6 +85,7 @@ test.describe("demo flows", { tag: "@smoke" }, () => {
     await page.locator("#end-date").fill("2020-01-02")
     await page.getByLabel("Shift and start time").fill("Day shift, 7:00 am")
     await page.waitForTimeout(3200)
+    await company.fill("Client " + slot + " Build")
     await page.getByRole("button", { name: "Send request" }).click()
     await expect(formAlert(page)).toContainText(/today or later/i)
     const today = sydneyToday()

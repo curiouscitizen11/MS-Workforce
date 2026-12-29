@@ -451,6 +451,8 @@ export type Timesheet = {
   siteContactAt?: string
   /** Set when this approved line is on a draft invoice. Portal database only. */
   invoiceDraftId?: string
+  /** Set when this approved line is on an active payroll export. Portal database only. */
+  payrollExportId?: string
   /** Why Marek recorded a missed timesheet. Portal database only. */
   adminManualReason?: string
   adminManualBy?: string
@@ -633,6 +635,60 @@ export type InvoiceDraft = {
   voidReason?: string
   exportedAt?: string
   xeroInvoiceNumber?: string
+}
+
+export const PAYROLL_EXPORT_STATUSES = ["active", "void"] as const
+export type PayrollExportStatus = (typeof PAYROLL_EXPORT_STATUSES)[number]
+
+export type PayrollLine = {
+  timesheetId: string
+  workerId: string
+  workerName: string
+  workDate: string
+  day: string
+  start: string
+  finish: string
+  breakMinutes: number
+  hoursWorked: number
+  hoursPaid: number
+  minimum4hApplied: boolean
+  faresDay: number
+  dayType: string
+  flag: string
+  payRateSnapshot: number
+  grossPayCheck: number
+  faresAmount: number
+  superCheck: number
+  penaltyNote: string
+}
+
+export type PayrollWorkerTotal = {
+  workerId: string
+  workerName: string
+  daysAttended: number
+  hoursWorked: number
+  hoursPaid: number
+  grossPayCheck: number
+  faresAmount: number
+  superCheck: number
+}
+
+export type PayrollExport = {
+  id: string
+  payWeek: string
+  payWeekStart: string
+  payWeekEnd: string
+  payDay: string
+  lines: PayrollLine[]
+  workerTotals: PayrollWorkerTotal[]
+  status: PayrollExportStatus
+  createdAt: string
+  createdBy: string
+  createdByName: string
+  voidedAt?: string
+  voidedBy?: string
+  voidedByName?: string
+  voidReason?: string
 }
 
 export type AuditEvent = {

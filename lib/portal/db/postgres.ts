@@ -91,5 +91,6 @@ export function createPostgresStore(databaseUrl: string): Store {
     placements: repo("placements"),
     rateCards: repo("rateCards"),
     invoiceDrafts: repo("invoiceDrafts"),
+    payrollExports: repo("payrollExports"),
   }
 }
