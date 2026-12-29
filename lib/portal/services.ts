@@ -1465,6 +1465,7 @@ export async function correctTimesheet(
   if (!admin || admin.role !== "admin") return fail("Marek's login is required.")
   const sheet = await ctx.store.timesheets.get(sheetId)
   if (!sheet || sheet.status === "Draft") return fail("Only a signed timesheet can be corrected.")
+  if (sheet.invoiceDraftId) return fail("These hours are locked to a draft invoice. Void the draft before correcting them.")
   const breakMinutes = Number(patch.breakMinutes)
   const hours = paidHours(patch.start, patch.finish, breakMinutes)
   if (!hours.ok) return hours
@@ -1539,10 +1540,12 @@ export async function approveTimesheetForPay(ctx: Ctx, adminId: string, sheetId:
   if (sheet.status === "Approved") return fail("These hours are already approved for pay.")
   if (sheet.status === "Awaiting sign-off") return fail("Confirm by phone, or wait for the site to sign.")
   const phoneConfirmed = sheet.status === "Confirmed by phone"
-  if (!phoneConfirmed && (!sheet.signaturePng || !sheet.supervisorName || !sheet.supervisorEmail)) {
+  const adminManual = sheet.source === "admin-manual"
+  if (!adminManual && !phoneConfirmed && (!sheet.signaturePng || !sheet.supervisorName || !sheet.supervisorEmail)) {
     return fail("This timesheet needs a supervisor signature first.")
   }
   if (phoneConfirmed && !sheet.supervisorName?.trim()) return fail("The supervisor's name is missing.")
+  if (adminManual && !sheet.adminManualReason?.trim()) return fail("This admin-recorded timesheet is missing its reason.")
   if (sheet.rateSnapshot) return fail("These hours already have a locked rate snapshot.")
   const offer = sheet.offerId ? await ctx.store.offers.get(sheet.offerId) : null
   const placement = (await ctx.store.placements.all()).find((row) => row.placementRef === sheet.placementRef)
@@ -1592,6 +1595,7 @@ export async function queryTimesheet(ctx: Ctx, adminId: string, sheetId: string,
   if (!admin || admin.role !== "admin") return fail("Marek's login is required.")
   const sheet = await ctx.store.timesheets.get(sheetId)
   if (!sheet || sheet.status === "Draft") return fail("That timesheet is not signed.")
+  if (sheet.invoiceDraftId) return fail("These hours are locked to a draft invoice. Void the draft before querying them.")
   const before = sheet.status
   sheet.status = "Queried"
   if (note?.trim()) sheet.workerNote = note.trim().slice(0, 300)
@@ -1617,6 +1621,101 @@ export async function confirmTimesheetByPhone(ctx: Ctx, adminId: string, sheetId
   await enqueue(ctx, "timesheets", timesheetNotionProperties(sheet))
   await audit(ctx, adminId, "timesheet-confirmed-by-phone", sheet.id, trimmed)
   return { ok: true as const, id: sheet.id }
+}
+
+export async function recordMissedTimesheet(
+  ctx: Ctx,
+  adminId: string,
+  input: {
+    workerId: string
+    placementRef: string
+    workDate: string
+    start: string
+    finish: string
+    breakMinutes: number
+    breakStart?: string
+    reason: string
+    tasks?: string
+  },
+) {
+  const admin = await ctx.store.workers.get(adminId)
+  if (!admin || admin.role !== "admin") return fail("Marek's login is required.")
+  const worker = await ctx.store.workers.get(input.workerId)
+  if (!worker || worker.role !== "worker") return fail("Choose a worker.")
+  const placementRef = input.placementRef.trim()
+  const placement = (await ctx.store.placements.all()).find((row) => row.placementRef === placementRef)
+  if (!placement) return fail("Choose a placement.")
+  const workDate = parseCalendarDate(input.workDate)
+  if (!workDate) return fail("Choose the work date.")
+  const today = sydneyToday(ctx.now)
+  if (workDate > today) return fail("That date has not happened yet.")
+  const reason = input.reason.trim()
+  if (!reason) return fail("Add a reason for recording this missed timesheet.")
+  if (reason.length > 300) return fail("Keep the reason shorter.")
+  const sensitive = texts([reason, input.tasks, placementRef])
+  if (sensitive) return fail(sensitive)
+  if (!onQuarterHour(input.start) || !onQuarterHour(input.finish)) {
+    return fail("Use 15-minute steps for start and finish.")
+  }
+  const breakMinutes = Number(input.breakMinutes)
+  const hours = paidHours(input.start, input.finish, breakMinutes)
+  if (!hours.ok) return hours
+  const breakProblem = breakChoiceProblem({
+    start: input.start,
+    finish: input.finish,
+    breakMinutes,
+    breakStart: input.breakStart,
+  })
+  if (breakProblem) return fail(breakProblem)
+  const existing = (await ctx.store.timesheets.all()).find(
+    (sheet) => sheet.workerId === worker.id && sheet.placementRef === placementRef && sheet.workDate === workDate,
+  )
+  if (existing) return fail("A timesheet already exists for that worker, placement and date.")
+  const offer =
+    (await ctx.store.offers.all()).find(
+      (row) => row.workerId === worker.id && row.placementRef === placementRef && row.shiftDate === workDate,
+    ) || null
+  const week = weekContaining(workDate)
+  const sheet: Timesheet = {
+    id: newId("ts"),
+    workerId: worker.id,
+    offerId: offer?.id || "",
+    placementRef,
+    workDate,
+    start: input.start,
+    finish: input.finish,
+    breakMinutes,
+    breakStart: breakMinutes === 0 ? undefined : input.breakStart?.trim(),
+    totalHours: hours.hours,
+    tasks: (input.tasks || "").trim() || "Admin recorded missed hours",
+    incident: false,
+    workerConfirmedAt: ctx.now.toISOString(),
+    status: "Confirmed by phone",
+    supervisorName: admin.name,
+    phoneConfirmNote: reason,
+    payWeek: week.label,
+    payDay: week.payDay,
+    afterCutoff: false,
+    corrected: false,
+    source: "admin-manual",
+    workerName: worker.name,
+    siteName: placement.siteName || offer?.siteName,
+    suburb: placement.suburb || offer?.suburb,
+    adminManualReason: reason,
+    adminManualBy: admin.id,
+    adminManualByName: admin.name,
+    adminManualAt: ctx.now.toISOString(),
+  }
+  await ctx.store.timesheets.save(sheet)
+  await enqueue(ctx, "timesheets", timesheetNotionProperties(sheet))
+  await audit(
+    ctx,
+    admin.id,
+    "timesheet-admin-manual",
+    sheet.id,
+    admin.name + " recorded missed hours for " + worker.name + " on " + workDate + ". " + reason,
+  )
+  return { ok: true as const, id: sheet.id, hours: hours.hours }
 }
 
 export async function chaseUnsignedShift(ctx: Ctx, adminId: string, offerId: string) {

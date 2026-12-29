@@ -80,6 +80,7 @@ export default async function AdminTimesheetsPage({ searchParams }: { searchPara
                 sheet.signerMismatch ? "Different signer" : "",
                 sheet.incident ? "Incident" : "",
                 sheet.corrected ? "Corrected by MS Workforce" : "",
+                sheet.source === "admin-manual" ? "Admin manual" : "",
                 sheet.signaturePng || waiting ? "" : "No supervisor signature",
               ].filter(Boolean)
               return (
@@ -102,6 +103,12 @@ export default async function AdminTimesheetsPage({ searchParams }: { searchPara
           <a className="pill pill-teal w-full" href="/api/portal/admin/xero">
             Export for Xero
           </a>
+          <Link href="/portal/admin/timesheets/missed" className="pill pill-line-dark w-full">
+            Record a missed timesheet
+          </Link>
+          <Link href="/portal/admin/invoices" className="pill pill-line-dark w-full">
+            Draft invoices
+          </Link>
         </>
       )}
     </div>

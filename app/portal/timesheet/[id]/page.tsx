@@ -4,7 +4,7 @@ import { TimesheetHistory } from "@/components/portal/TimesheetHistory"
 import { WaitingForApproval } from "@/components/portal/Waiting"
 import { DemoBanner, Heading } from "@/components/portal/ui"
 import { isMock } from "@/lib/portal/config"
-import { formatDate, formatLongDate } from "@/lib/portal/dates"
+import { formatDate, formatLongDate, formatSydneyDateTime } from "@/lib/portal/dates"
 import { formatBreak, formatHours } from "@/lib/portal/hours"
 import { workerCanEditTimesheet } from "@/lib/portal/timesheet-lock"
 import { workDoneText } from "@/lib/portal/work-done"
@@ -86,6 +86,7 @@ export default async function SignedTimesheetPage({ params }: { params: { id: st
         {sheet.signerMismatch ? " · Different signer" : ""}
         {sheet.incident ? " · Incident reported" : ""}
         {sheet.corrected ? " · Corrected by MS Workforce" : ""}
+        {sheet.source === "admin-manual" ? " · Admin manual" : ""}
       </p>
       {sheet.signaturePng ? (
         <section className="rounded-2xl border border-navy/10 bg-white p-3">
@@ -102,6 +103,16 @@ export default async function SignedTimesheetPage({ params }: { params: { id: st
       ) : null}
       {sheet.status === "Confirmed by phone" && sheet.phoneConfirmNote ? (
         <p className="text-sm font-semibold">Phone note: {sheet.phoneConfirmNote}</p>
+      ) : null}
+      {sheet.source === "admin-manual" ? (
+        <section className="rounded-2xl border border-navy/10 bg-white p-3 text-sm" data-testid="admin-manual-audit">
+          <p className="font-semibold">Admin manual timesheet</p>
+          <p className="mt-1">Reason: {sheet.adminManualReason}</p>
+          <p className="mt-1 text-navy/80">
+            Entered by {sheet.adminManualByName || "admin"}
+            {sheet.adminManualAt ? " · " + formatSydneyDateTime(sheet.adminManualAt) : ""}
+          </p>
+        </section>
       ) : null}
       {!sheet.signaturePng && sheet.status !== "Awaiting sign-off" && sheet.status !== "Confirmed by phone" ? (
         <p className="text-sm font-semibold">No supervisor signature</p>
@@ -127,7 +138,11 @@ export default async function SignedTimesheetPage({ params }: { params: { id: st
           breakMinutes={sheet.breakMinutes}
           breakStart={sheet.breakStart}
           status={sheet.status}
-          signed={Boolean(sheet.signaturePng && sheet.supervisorName && sheet.supervisorEmail) || sheet.status === "Confirmed by phone"}
+          signed={
+            Boolean(sheet.signaturePng && sheet.supervisorName && sheet.supervisorEmail) ||
+            sheet.status === "Confirmed by phone" ||
+            sheet.source === "admin-manual"
+          }
           siteContactStatus={sheet.siteContactStatus}
           siteContactNote={sheet.siteContactNote}
         />

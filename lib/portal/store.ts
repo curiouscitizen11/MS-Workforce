@@ -15,6 +15,7 @@ import type {
   OutboxItem,
   Placement,
   PortalDocument,
+  InvoiceDraft,
   RateCard,
   ReminderLog,
   Session,
@@ -53,6 +54,7 @@ export type Store = {
   builders: Repo<Builder>
   placements: Repo<Placement>
   rateCards: Repo<RateCard>
+  invoiceDrafts: Repo<InvoiceDraft>
 }
 
 const KEYS = [
@@ -73,6 +75,7 @@ const KEYS = [
   "builders",
   "placements",
   "rateCards",
+  "invoiceDrafts",
 ] as const
 
 type MemoryDb = SeedData
@@ -163,6 +166,7 @@ function bind(db: MemoryDb, persist: () => void): Store {
     builders: repoOf(db.builders, persist),
     placements: repoOf(db.placements, persist),
     rateCards: repoOf(db.rateCards, persist),
+    invoiceDrafts: repoOf(db.invoiceDrafts, persist),
   }
 }
 

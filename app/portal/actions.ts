@@ -37,6 +37,7 @@ import {
   confirmTimesheetByPhone,
   correctTimesheet,
   queryTimesheet,
+  recordMissedTimesheet,
   recordSiteContactReply,
   submitTimesheet,
   verifyEmailOtp,
@@ -521,6 +522,52 @@ export async function saveSiteContactReply(sheetId: string, status: string, note
     revalidatePath("/portal/timesheet/" + sheetId)
   }
   return result
+}
+
+export async function saveMissedTimesheet(input: {
+  workerId: string
+  placementRef: string
+  workDate: string
+  start: string
+  finish: string
+  breakMinutes: number
+  breakStart?: string
+  reason: string
+}) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const result = await recordMissedTimesheet(await ctx(), current.worker.id, input)
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/timesheets")
+    revalidatePath("/portal/admin/timesheets/missed")
+  }
+  return result
+}
+
+export async function createWeekDraftInvoices(payWeek: string) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const { createDraftInvoices } = await import("@/lib/portal/invoice-admin")
+  const result = await createDraftInvoices(await getStore(), current.worker.id, payWeek, new Date())
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/invoices")
+  }
+  return result.ok ? { ok: true as const } : result
+}
+
+export async function voidAdminDraftInvoice(draftId: string, reason: string) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const { voidDraftInvoice } = await import("@/lib/portal/invoice-admin")
+  const result = await voidDraftInvoice(await getStore(), current.worker.id, draftId, reason, new Date())
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/invoices")
+    revalidatePath("/portal/admin/invoices/" + draftId)
+  }
+  return result.ok ? { ok: true as const } : result
 }
 
 export async function chaseUnsignedHours(offerId: string) {
