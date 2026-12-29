@@ -4,6 +4,7 @@ import { payWeek, weekContaining } from "@/lib/portal/pay"
 import {
   blankTickets,
   type Builder,
+  type InvoiceDraft,
   type Offer,
   type Placement,
   type PortalDocument,
@@ -13,7 +14,7 @@ import {
   type Worker,
 } from "@/lib/portal/types"
 
-export const SEED_VERSION = 12
+export const SEED_VERSION = 14
 
 export const WHAT_TO_BRING =
   "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce."
@@ -43,6 +44,7 @@ export type SeedData = {
   builders: Builder[]
   placements: Placement[]
   rateCards: RateCard[]
+  invoiceDrafts: InvoiceDraft[]
 }
 
 function baseWorker(partial: Pick<Worker, "id" | "name" | "mobile" | "status"> & Partial<Worker>, nowIso: string): Worker {
@@ -619,5 +621,6 @@ export function buildSeed(now = new Date()): SeedData {
     builders,
     placements,
     rateCards,
+    invoiceDrafts: [],
   }
 }

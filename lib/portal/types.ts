@@ -436,7 +436,7 @@ export type Timesheet = {
   payDay?: string
   afterCutoff?: boolean
   corrected?: boolean
-  source: "Portal"
+  source: "Portal" | "admin-manual"
   workerName: string
   siteName?: string
   suburb?: string
@@ -449,6 +449,13 @@ export type Timesheet = {
   siteContactStatus?: SiteContactStatus
   siteContactNote?: string
   siteContactAt?: string
+  /** Set when this approved line is on a draft invoice. Portal database only. */
+  invoiceDraftId?: string
+  /** Why Marek recorded a missed timesheet. Portal database only. */
+  adminManualReason?: string
+  adminManualBy?: string
+  adminManualByName?: string
+  adminManualAt?: string
 }
 
 export const RATE_CARD_LEVELS = ["placement", "client", "role-worker"] as const
@@ -461,6 +468,8 @@ export type Builder = {
   id: string
   name: string
   notes?: string
+  /** Builder PO used as the Xero invoice Reference. Portal database only. */
+  poNumber?: string
 }
 
 export type Placement = {
@@ -571,6 +580,59 @@ export type PortalDocument = {
   headshotStatus?: HeadshotStatus
   rejectReason?: string
   rejectedAt?: string
+}
+
+export const INVOICE_DRAFT_STATUSES = ["draft", "checked", "exported", "entered-in-xero", "void"] as const
+export type InvoiceDraftStatus = (typeof INVOICE_DRAFT_STATUSES)[number]
+
+export const BUILDER_REPLY_STATUSES = ["pending", "confirmed", "disputed"] as const
+export type BuilderReplyStatus = (typeof BUILDER_REPLY_STATUSES)[number]
+
+export type InvoiceLine = {
+  timesheetId: string
+  workerId: string
+  workerName: string
+  role: string
+  placementRef: string
+  workDate: string
+  start: string
+  finish: string
+  hoursWorked: number
+  hoursBilled: number
+  unitAmount: number
+  lineAmount: number
+  flags: string[]
+  provisional: boolean
+  minimumApplied: boolean
+  description: string
+}
+
+export type InvoiceDraft = {
+  id: string
+  draftNumber: string
+  builderId: string
+  builderName: string
+  poNumber?: string
+  payWeek: string
+  payWeekStart: string
+  payWeekEnd: string
+  invoiceDate: string
+  dueDate: string
+  lines: InvoiceLine[]
+  subtotal: number
+  gst: number
+  total: number
+  builderReplyStatus: BuilderReplyStatus
+  status: InvoiceDraftStatus
+  createdAt: string
+  createdBy: string
+  createdByName: string
+  voidedAt?: string
+  voidedBy?: string
+  voidedByName?: string
+  voidReason?: string
+  exportedAt?: string
+  xeroInvoiceNumber?: string
 }
 
 export type AuditEvent = {

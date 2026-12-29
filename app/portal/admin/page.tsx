@@ -65,6 +65,7 @@ export default async function AdminHomePage() {
         <Tile href="/portal/admin/roster" label="Roster" count={overVisa} countLabel={overVisa + " over visa hours"} icon={<RosterIcon />} />
         <Tile href="/portal/admin/rates" label="Charge rate calculator" icon={<RatesIcon />} />
         <Tile href="/portal/admin/rate-cards" label="Rate cards" icon={<RatesIcon />} />
+        <Tile href="/portal/admin/invoices" label="Draft invoices" icon={<RatesIcon />} />
       </div>
       <InviteWorker sms={twilioReady()} />
       <p className="text-sm">
