@@ -77,6 +77,9 @@ export default async function AdminInvoiceDetailPage({ params }: { params: Promi
         <p>GST 10% (GST on Income): {formatMoney(draft.gst)}</p>
         <p className="font-semibold">Total incl GST: {formatMoney(draft.total)}</p>
       </section>
+      <a className="pill pill-line-dark w-full" href={"/api/portal/admin/invoices/" + draft.id + "/pdf"}>
+        Download PDF
+      </a>
       {draft.status !== "void" ? (
         <a className="pill pill-teal w-full" href={"/api/portal/admin/invoices/" + draft.id + "/csv"}>
           Download Xero invoice CSV

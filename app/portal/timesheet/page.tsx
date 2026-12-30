@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { MyShiftsList } from "@/components/portal/MyShiftsList"
 import { TimesheetForm } from "@/components/portal/TimesheetForm"
 import { WaitingForApproval } from "@/components/portal/Waiting"
 import { DemoBanner, Heading } from "@/components/portal/ui"
@@ -7,6 +8,7 @@ import { formatDate, sydneyToday } from "@/lib/portal/dates"
 import { datesInWeek, weekContaining } from "@/lib/portal/pay"
 import { requireUser } from "@/lib/portal/session"
 import { getStore } from "@/lib/portal/store"
+import { workerShiftRows } from "@/lib/portal/worker-shifts"
 import Link from "next/link"
 
 export const metadata: Metadata = { title: "Log today's hours" }
@@ -63,6 +65,17 @@ export default async function TimesheetPage() {
           status: sheet.status,
         }))}
       />
+      {worker.role === "worker" ? (
+        <section className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold">My Shifts</h2>
+            <Link href="/portal/my-shifts" className="inline-flex min-h-12 items-center text-sm font-semibold text-teal-600">
+              See all
+            </Link>
+          </div>
+          <MyShiftsList rows={workerShiftRows(sheets, worker.id).slice(0, 5)} />
+        </section>
+      ) : null}
       <section className="rounded-2xl border border-navy/10 bg-white p-3">
         <h2 className="text-sm font-semibold">This week</h2>
         <ul className="mt-2 space-y-1">

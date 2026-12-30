@@ -79,6 +79,9 @@ export function DraftInvoicesAdmin({
                 Builder reply: {draft.builderReplyStatus} · {draft.lines.length} line{draft.lines.length === 1 ? "" : "s"}
               </span>
             </a>
+            <a className="pill pill-line-dark mt-3 w-full" href={"/api/portal/admin/invoices/" + draft.id + "/pdf"}>
+              Download PDF
+            </a>
             <button
               type="button"
               className="pill pill-line-dark mt-3 w-full"
@@ -126,10 +129,15 @@ export function DraftInvoicesAdmin({
         <section className="space-y-2">
           <p className="text-sm font-semibold">Voided drafts</p>
           {voided.map((draft) => (
-            <p key={draft.id} className="rounded-2xl bg-white px-3 py-3 text-sm">
-              {draft.draftNumber} · {draft.builderName} · voided {draft.voidedAt ? formatSydneyDateTime(draft.voidedAt) : ""}
-              {draft.voidReason ? " · " + draft.voidReason : ""}
-            </p>
+            <div key={draft.id} className="rounded-2xl bg-white px-3 py-3 text-sm">
+              <p>
+                {draft.draftNumber} · {draft.builderName} · voided {draft.voidedAt ? formatSydneyDateTime(draft.voidedAt) : ""}
+                {draft.voidReason ? " · " + draft.voidReason : ""}
+              </p>
+              <a className="pill pill-line-dark mt-3 w-full" href={"/api/portal/admin/invoices/" + draft.id + "/pdf"}>
+                Download PDF
+              </a>
+            </div>
           ))}
         </section>
       ) : null}

@@ -8,7 +8,24 @@ export function parseTime(value: string): number | null {
 }
 
 export const STANDARD_BREAK_MINUTES = 30
+export const BREAK_PRESET_MINUTES = [0, 30, 45, 60] as const
 const SHORT_SHIFT_MINUTES = 4 * 60
+
+export function breakPresetLabel(minutes: number): string {
+  if (minutes === 0) return "No break (0 min)"
+  return minutes + " min"
+}
+
+export function applyBreakPreset(
+  minutes: number,
+  currentBreakStart?: string,
+): { breakMinutes: number; breakStart: string } {
+  const allowed = (BREAK_PRESET_MINUTES as readonly number[]).includes(minutes) ? minutes : STANDARD_BREAK_MINUTES
+  return {
+    breakMinutes: allowed,
+    breakStart: allowed === 0 ? "" : currentBreakStart || "12:00",
+  }
+}
 
 export function breakChoiceProblem(input: {
   start: string

@@ -7,7 +7,7 @@ import { SignaturePad } from "@/components/portal/SignaturePad"
 import { fieldClass } from "@/components/portal/ui"
 import { emailError, emailProblem } from "@/lib/portal/email"
 import { formatDate, formatTime } from "@/lib/portal/dates"
-import { STANDARD_BREAK_MINUTES, breakChoiceProblem, formatBreak, formatHours, hoursSignStamp, hoursWarnings, paidHours, parseTime } from "@/lib/portal/hours"
+import { BREAK_PRESET_MINUTES, STANDARD_BREAK_MINUTES, applyBreakPreset, breakChoiceProblem, breakPresetLabel, formatBreak, formatHours, hoursSignStamp, hoursWarnings, paidHours, parseTime } from "@/lib/portal/hours"
 import { workerCanEditTimesheet } from "@/lib/portal/timesheet-lock"
 import { SUPERVISOR_ROLES } from "@/lib/portal/types"
 import { WORK_DONE_MAX, workDoneProblem, workDoneText } from "@/lib/portal/work-done"
@@ -543,6 +543,26 @@ export function TimesheetForm({
               value={breakMinutes === 0 ? "None" : breakMinutes + " min"}
               onClick={() => openPicker("break", String(breakMinutes))}
             />
+          </div>
+          <div className="grid grid-cols-2 gap-2" data-testid="break-presets">
+            {BREAK_PRESET_MINUTES.map((minutes) => {
+              const on = breakMinutes === minutes
+              return (
+                <button
+                  key={minutes}
+                  type="button"
+                  className={"portal-yn min-h-12 " + (on ? "portal-yn-on" : "")}
+                  aria-pressed={on}
+                  onClick={() => {
+                    const next = applyBreakPreset(minutes, breakStart)
+                    setBreakMinutes(next.breakMinutes)
+                    setBreakStart(next.breakStart)
+                  }}
+                >
+                  {breakPresetLabel(minutes)}
+                </button>
+              )
+            })}
           </div>
           {breakMinutes > 0 ? (
             <PickChip

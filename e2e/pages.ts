@@ -26,6 +26,7 @@ export const signedInPortal = [
   ["shifts", "/portal/offers"],
   ["hours", "/portal/timesheet"],
   ["week", "/portal/week"],
+  ["my-shifts", "/portal/my-shifts"],
   ["me", "/portal/me"],
   ["tickets", "/portal/tickets"],
   ["inductions", "/portal/inductions"],
