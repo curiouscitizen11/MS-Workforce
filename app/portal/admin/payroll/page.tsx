@@ -3,7 +3,7 @@ import { PayrollAdmin } from "@/components/portal/PayrollAdmin"
 import { DemoBanner, Heading } from "@/components/portal/ui"
 import { isMock } from "@/lib/portal/config"
 import { payRunWeek } from "@/lib/portal/pay"
-import { activePayrollExport, approvedPayrollSheets, previewPayrollLines } from "@/lib/portal/payroll-admin"
+import { activePayrollExport, approvedPayrollSheets, lateApprovedPayrollSheets, previewPayrollLines } from "@/lib/portal/payroll-admin"
 import { requireAdmin } from "@/lib/portal/session"
 import { getStore } from "@/lib/portal/store"
 import type { PayrollLine } from "@/lib/portal/types"
@@ -25,19 +25,26 @@ export default async function AdminPayrollPage({ searchParams }: { searchParams:
   ])
   const preview = previewPayrollLines(approved.filter((sheet) => !sheet.payrollExportId || sheet.payrollExportId === active?.id))
   const previewLines = preview.lines.filter((line): line is PayrollLine => !("error" in line))
+  const lateApproved = active ? await lateApprovedPayrollSheets(store, payWeek, active.id) : []
   return (
-    <div className="space-y-4">
+    <div className="portal-admin-billing space-y-4">
       <DemoBanner mock={isMock()} />
       <Heading
         kicker="Admin"
         title="Payroll summary"
-        text="Check approved hours, the 4-hour pay minimum, fares and the super check figure before you enter them in Xero."
+        text="Check approved hours, the 4-hour pay minimum, 30-minute rounding, fares and the super check figure before you enter them in Xero."
       />
       <PayrollAdmin
         payWeek={payWeek}
         previewLines={previewLines}
         previewError={preview.error || ""}
         active={active}
+        lateApproved={lateApproved.map((sheet) => ({
+          id: sheet.id,
+          workerName: sheet.workerName,
+          workDate: sheet.workDate,
+          hours: sheet.totalHours,
+        }))}
         voided={allExports.filter((row) => row.payWeek === payWeek && row.status === "void")}
       />
     </div>

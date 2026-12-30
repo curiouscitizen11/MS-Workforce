@@ -48,14 +48,23 @@ function sheet(partial: Partial<Timesheet> & Pick<Timesheet, "id" | "workerId" |
   }
 }
 
-describe("4-hour pay minimum", () => {
-  it("pays 3 hours as 4, leaves 4 and 8 unchanged", () => {
+describe("4-hour pay minimum and 30-minute increments", () => {
+  it("pays 3h as 4h, keeps 4h and 8h, and rounds later hours up to the next half hour", () => {
     expect(paidHours(3)).toBe(4)
     expect(paidHours(4)).toBe(4)
+    expect(paidHours(4.25)).toBe(4.5)
+    expect(paidHours(4.5)).toBe(4.5)
+    expect(paidHours(4 + 31 / 60)).toBe(5)
     expect(paidHours(8)).toBe(8)
     expect(billedHours(3)).toBe(4)
+    expect(billedHours(4)).toBe(4)
+    expect(billedHours(4.25)).toBe(4.5)
+    expect(billedHours(4.5)).toBe(4.5)
+    expect(billedHours(4 + 31 / 60)).toBe(5)
+    expect(billedHours(8)).toBe(8)
     expect(payHoursLabel(3, 4)).toBe("3.0 hrs worked → 4.0 hrs paid (4-hr minimum)")
     expect(payHoursLabel(4, 4)).toBeNull()
+    expect(payHoursLabel(4.25, 4.5)).toBe("4.25 hrs worked → 4.5 hrs paid (30-min increment)")
   })
 })
 
@@ -207,6 +216,35 @@ describe("double-pay lock, void and archive", () => {
     expect(audits.some((row) => row.action === "payroll-export-voided" && row.detail?.includes("Saturday"))).toBe(true)
     const rebuilt = await createPayrollExport(store, "w-mav", "2027-01-07 to 2027-01-13", now)
     expect(rebuilt.ok).toBe(true)
+  })
+
+  it("refuses a second concurrent export and leaves one active lock", async () => {
+    const store = await harness()
+    const [first, second] = await Promise.all([
+      createPayrollExport(store, "w-mav", "2027-01-07 to 2027-01-13", now),
+      createPayrollExport(store, "w-mav", "2027-01-07 to 2027-01-13", now),
+    ])
+    const wins = [first, second].filter((row) => row.ok)
+    const losses = [first, second].filter((row) => !row.ok)
+    expect(wins).toHaveLength(1)
+    expect(losses).toHaveLength(1)
+    const actives = (await store.payrollExports.all()).filter((row) => row.status === "active")
+    expect(actives).toHaveLength(1)
+    expect((await store.timesheets.get("ts-a-mon"))?.payrollExportId).toBe(actives[0].id)
+    expect((await store.timesheets.get("ts-b-sat"))?.payrollExportId).toBe(actives[0].id)
+  })
+
+  it("lists approved timesheets that were locked out of an active export", async () => {
+    const store = await harness()
+    const created = await createPayrollExport(store, "w-mav", "2027-01-07 to 2027-01-13", now)
+    expect(created.ok).toBe(true)
+    if (!created.ok) return
+    await store.timesheets.save(
+      sheet({ id: "ts-late", workerId: "w-sam", workerName: "Worker A", workDate: "2027-01-13", totalHours: 8 }),
+    )
+    const { lateApprovedPayrollSheets } = await import("@/lib/portal/payroll-admin")
+    const late = await lateApprovedPayrollSheets(store, "2027-01-07 to 2027-01-13", created.payroll.id)
+    expect(late.map((row) => row.id)).toEqual(["ts-late"])
   })
 
   it("builds a ZIP with CSV, JSON and matching SHA-256 checksums", async () => {

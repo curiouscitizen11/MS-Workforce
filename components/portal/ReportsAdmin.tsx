@@ -34,7 +34,13 @@ function GroupList({ title, groups }: { title: string; groups: MarginGroup[] }) 
     <section className="space-y-2">
       <p className="text-sm font-semibold">{title}</p>
       {groups.map((group) => (
-        <TotalsBlock key={group.id} title={group.name} totals={group.totals} />
+        <p key={group.id} className="rounded-2xl bg-white px-3 py-3 text-sm">
+          <span className="font-semibold">{group.name}</span>
+          {": "}
+          {formatHours(group.totals.hoursWorked)} hrs worked · {formatHours(group.totals.hoursPaid)} hrs paid · worker cost{" "}
+          {formatMoney(group.totals.workerCost)} · charge {formatMoney(group.totals.chargeExGst)} ex GST · {DIRECT_MARGIN_LABEL}{" "}
+          {formatMoney(group.totals.margin)} ({group.totals.marginPercent.toFixed(2)}%)
+        </p>
       ))}
     </section>
   )
@@ -51,7 +57,7 @@ function LineCard({ line }: { line: MarginLine }) {
       </p>
       {line.minimumNote ? <p className="font-semibold">{line.minimumNote}</p> : null}
       <p>
-        Wages {formatMoney(line.wages)} · fares {formatMoney(line.fares)} · super {formatMoney(line.superCheck)} · WC{" "}
+        Wages {formatMoney(line.wages)} · fares {formatMoney(line.fares)} · super {formatMoney(line.superCheck)} · workers comp{" "}
         {formatMoney(line.workersComp)} · cost {formatMoney(line.workerCost)}
       </p>
       <p>
@@ -128,14 +134,14 @@ export function ReportsAdmin({
       <section className="space-y-3 rounded-2xl border border-navy/10 bg-white p-3" data-testid="archive-card">
         <p className="text-sm font-semibold">7-year archive</p>
         <p className="text-sm text-navy/80">
-          Download a ZIP of timesheets, history, rate snapshots, invoices (including voided), payroll exports and the audit log, as CSV
+          Download a ZIP of timesheets, history, locked rates, invoices (including voided), payroll exports and the audit log, as CSV
           and JSON, with SHA-256 checksums. Keep it for 7 years.
         </p>
         <a className="pill pill-teal w-full" href={archiveWeek}>
-          Download pay-week archive ZIP
+          Download pay-week archive
         </a>
         <a className="pill pill-line-dark w-full" href={archiveMonth}>
-          Download month archive ZIP
+          Download month archive
         </a>
       </section>
     </div>

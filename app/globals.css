@@ -1155,6 +1155,18 @@ a.portal-list-row {
     max-width: 1160px;
   }
 }
+.portal-admin-billing .pill {
+  white-space: normal;
+  text-align: center;
+  height: auto;
+  line-height: 1.25;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.portal-root[data-theme="dark"] .portal-admin-billing .text-navy\/70,
+.portal-root[data-theme="dark"] .portal-admin-billing .text-navy\/80 {
+  color: #d5deea;
+}
 .portal-root .roster-nav {
   display: flex;
   align-items: center;

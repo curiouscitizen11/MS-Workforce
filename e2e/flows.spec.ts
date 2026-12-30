@@ -58,7 +58,9 @@ test.describe("demo flows", { tag: "@smoke" }, () => {
 
   test("login rejects a wrong code and accepts the demo code", async ({ page }) => {
     await page.goto("/portal/login")
-    await page.getByLabel("Email").fill(flowEmail(test.info().project.name))
+    const email = page.getByLabel("Email")
+    await email.fill(flowEmail(test.info().project.name))
+    await expect(email).toHaveValue(flowEmail(test.info().project.name))
     await page.getByRole("button", { name: "Send code" }).click()
     const code = await readDemoCode(page)
     await expect(page.getByRole("button", { name: /Send again/ })).toBeVisible()

@@ -54,12 +54,16 @@ function line(partial: {
 }
 
 describe("4-hour minimum and invoice flags", () => {
-  it("bills 3 hours as 4, leaves 4 and 8 unchanged", () => {
+  it("bills 3 hours as 4, leaves 4 and 8 unchanged, and rounds later hours up to 30 minutes", () => {
     expect(billedHours(3)).toBe(4)
     expect(billedHours(4)).toBe(4)
+    expect(billedHours(4.25)).toBe(4.5)
+    expect(billedHours(4.5)).toBe(4.5)
+    expect(billedHours(4 + 31 / 60)).toBe(5)
     expect(billedHours(8)).toBe(8)
-    expect(hoursLabel(3, 4)).toBe("3.0 hrs worked -> 4.0 hrs billed (4-hr minimum)")
+    expect(hoursLabel(3, 4)).toBe("3.0 hrs worked → 4.0 hrs billed (4-hr minimum)")
     expect(hoursLabel(4, 4)).toBeNull()
+    expect(hoursLabel(4.25, 4.5)).toBe("4.25 hrs worked → 4.5 hrs billed (30-min increment)")
   })
 
   it("flags Saturday and overtime, and uses a matching weekend or overtime charge when the snapshot has one", () => {
@@ -109,7 +113,7 @@ describe("worked sample week 7-13 Jan 2027", () => {
     expect(lines[0].lineAmount).toBe(520)
     expect(lines[1].hoursBilled).toBe(4)
     expect(lines[1].lineAmount).toBe(260)
-    expect(lines[1].flags.join(" ")).toContain("3.0 hrs worked -> 4.0 hrs billed (4-hr minimum)")
+    expect(lines[1].flags.join(" ")).toContain("3.0 hrs worked → 4.0 hrs billed (4-hr minimum)")
     expect(lines[2].lineAmount).toBe(520)
     expect(lines[2].provisional).toBe(true)
     const totals = invoiceTotals(lines)

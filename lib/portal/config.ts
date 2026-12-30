@@ -51,6 +51,11 @@ export const WORKER_SESSION_MS = 30 * 24 * 60 * 60 * 1000
 export const ADMIN_SESSION_MS = 12 * 60 * 60 * 1000
 export const MAGIC_TTL_MS = 30 * 60 * 1000
 export const PENDING_2FA_MS = 5 * 60 * 1000
+
+/** Demo admin codes stay valid long enough for a full local browser suite. Live stays at 5 minutes. */
+export function pending2faMs() {
+  return isMock() ? 30 * 60 * 1000 : PENDING_2FA_MS
+}
 export const PASSPORT_TTL_MS = 14 * 24 * 60 * 60 * 1000
 export const DOCUMENT_KEEP_MS = 7 * 24 * 60 * 60 * 1000
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024

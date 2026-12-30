@@ -1,5 +1,5 @@
 import { formatHours } from "@/lib/portal/hours"
-import { billedHours, csvEscape, MINIMUM_BILLED_HOURS } from "@/lib/portal/invoices"
+import { billedHours, csvEscape, formatBillHours, MINIMUM_BILLED_HOURS } from "@/lib/portal/invoices"
 import { isNswPublicHoliday } from "@/lib/portal/public-holidays"
 import { roundHalfUpCents, weekdayIndex } from "@/lib/portal/rate-cards"
 import type { PayrollLine, PayrollWorkerTotal, RateSnapshot, Timesheet } from "@/lib/portal/types"
@@ -57,7 +57,10 @@ export function paidHours(worked: number): number {
 
 export function payHoursLabel(worked: number, paid: number): string | null {
   if (worked > 0 && worked < MINIMUM_BILLED_HOURS) {
-    return formatHours(worked) + " hrs worked → " + formatHours(paid) + " hrs paid (4-hr minimum)"
+    return formatBillHours(worked) + " hrs worked → " + formatBillHours(paid) + " hrs paid (4-hr minimum)"
+  }
+  if (worked >= MINIMUM_BILLED_HOURS && paid > worked) {
+    return formatBillHours(worked) + " hrs worked → " + formatBillHours(paid) + " hrs paid (30-min increment)"
   }
   return null
 }
@@ -179,7 +182,7 @@ export function buildPayrollLine(input: PayrollLineInput): PayrollLine | { error
 
 export function payrollLineInputFromSheet(sheet: Timesheet, faresDay: number): PayrollLineInput | { error: string } {
   if (sheet.status !== "Approved") return { error: "Only approved timesheets can go on a payroll export." }
-  if (!sheet.rateSnapshot) return { error: sheet.workerName + " on " + sheet.workDate + " has no locked rate snapshot." }
+  if (!sheet.rateSnapshot) return { error: sheet.workerName + " on " + sheet.workDate + " has no locked rate." }
   return {
     timesheetId: sheet.id,
     workerId: sheet.workerId,

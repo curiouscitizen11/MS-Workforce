@@ -33,7 +33,7 @@ export default async function AdminReportsPage({
   const report = built && !("error" in built) ? built : null
   const error = built && "error" in built ? built.error : range ? "" : "Choose a pay week, month or date range."
   return (
-    <div className="space-y-4">
+    <div className="portal-admin-billing space-y-4">
       <DemoBanner mock={isMock()} />
       <Heading
         kicker="Admin"

@@ -46,7 +46,56 @@ export async function activePayrollExport(store: Store, payWeek: string): Promis
   return rows.find((row) => row.payWeek === payWeek && row.status === "active") || null
 }
 
+const payrollWeekLocks = globalThis as unknown as { __mswPayrollWeekLocks?: Map<string, Promise<void>> }
+
+async function withPayWeekLock<T>(payWeek: string, work: () => Promise<T>): Promise<T> {
+  if (!payrollWeekLocks.__mswPayrollWeekLocks) payrollWeekLocks.__mswPayrollWeekLocks = new Map()
+  const locks = payrollWeekLocks.__mswPayrollWeekLocks
+  const previous = locks.get(payWeek) || Promise.resolve()
+  let release: () => void = () => undefined
+  const current = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const next = previous.then(() => current)
+  locks.set(payWeek, next)
+  await previous
+  try {
+    return await work()
+  } finally {
+    release()
+    if (locks.get(payWeek) === next) locks.delete(payWeek)
+  }
+}
+
+async function unlockSheets(store: Store, exportId: string, timesheetIds: string[]) {
+  for (const id of timesheetIds) {
+    const sheet = await store.timesheets.get(id)
+    if (!sheet || sheet.payrollExportId !== exportId) continue
+    delete sheet.payrollExportId
+    await store.timesheets.save(sheet)
+  }
+}
+
+async function rollbackExport(store: Store, payroll: PayrollExport, lockedIds: string[]) {
+  await unlockSheets(store, payroll.id, lockedIds)
+  await store.payrollExports.remove(payroll.id)
+}
+
+export async function lateApprovedPayrollSheets(store: Store, payWeek: string, exportId: string): Promise<Timesheet[]> {
+  const sheets = await approvedPayrollSheets(store, payWeek)
+  return sheets.filter((sheet) => sheet.payrollExportId !== exportId)
+}
+
 export async function createPayrollExport(
+  store: Store,
+  adminId: string,
+  payWeek: string,
+  now: Date,
+): Promise<Ok<{ payroll: PayrollExport }> | Fail> {
+  return withPayWeekLock(payWeek, () => createPayrollExportLocked(store, adminId, payWeek, now))
+}
+
+async function createPayrollExportLocked(
   store: Store,
   adminId: string,
   payWeek: string,
@@ -89,13 +138,28 @@ export async function createPayrollExport(
     createdBy: admin.id,
     createdByName: admin.name,
   }
+  const raced = await activePayrollExport(store, payWeek)
+  if (raced) return fail("This pay week already has an active payroll export. Void it before exporting again.")
   await store.payrollExports.save(payroll)
+  const lockedIds: string[] = []
   for (const sheet of sheets) {
     const latest = await store.timesheets.get(sheet.id)
-    if (!latest) return fail("A timesheet disappeared while the payroll export was being saved.")
-    if (latest.payrollExportId) return fail("Timesheet " + latest.id + " is already on another payroll export.")
+    if (!latest) {
+      await rollbackExport(store, payroll, lockedIds)
+      return fail("A timesheet disappeared while the payroll export was being saved.")
+    }
+    if (latest.payrollExportId) {
+      await rollbackExport(store, payroll, lockedIds)
+      return fail("Timesheet " + latest.id + " is already on another payroll export.")
+    }
     latest.payrollExportId = payroll.id
     await store.timesheets.save(latest)
+    lockedIds.push(latest.id)
+  }
+  const actives = (await store.payrollExports.all()).filter((row) => row.payWeek === payWeek && row.status === "active")
+  if (actives.length !== 1 || actives[0].id !== payroll.id) {
+    await rollbackExport(store, payroll, lockedIds)
+    return fail("This pay week already has an active payroll export. Void it before exporting again.")
   }
   await audit(store, admin.id, "payroll-export-created", payroll.id, at, payroll.payWeek)
   return { ok: true, payroll }

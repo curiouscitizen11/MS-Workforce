@@ -181,7 +181,7 @@ export function buildMarginLine(
 ): MarginLine | { error: string } {
   if (sheet.status !== "Approved") return { error: "Only approved timesheets appear on the margin report." }
   if (!sheet.rateSnapshot || !(sheet.rateSnapshot.payRateUsed > 0) || !(sheet.rateSnapshot.chargeRateUsed > 0)) {
-    return { error: sheet.workerName + " on " + sheet.workDate + " has no locked rate snapshot." }
+    return { error: sheet.workerName + " on " + sheet.workDate + " has no locked rate." }
   }
   const hoursWorked = roundHalfUpCents(sheet.totalHours)
   const hoursPaid = paidHours(hoursWorked)

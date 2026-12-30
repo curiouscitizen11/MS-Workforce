@@ -16,12 +16,14 @@ export function PayrollAdmin({
   previewLines,
   previewError,
   active,
+  lateApproved,
   voided,
 }: {
   payWeek: string
   previewLines: PayrollLine[]
   previewError: string
   active: PayrollExport | null
+  lateApproved: Array<{ id: string; workerName: string; workDate: string; hours: number }>
   voided: PayrollExport[]
 }) {
   const router = useRouter()
@@ -33,10 +35,27 @@ export function PayrollAdmin({
 
   return (
     <div className="space-y-4">
+      {lateApproved.length ? (
+        <section role="alert" className="space-y-2 rounded-2xl border border-[#F59E0B] bg-[#3b2a12] p-3" data-testid="late-approved-warning">
+          <p className="text-sm font-semibold text-[#FDE68A]">
+            Some approved timesheets for this pay week are not in the current payroll export.
+          </p>
+          <p className="text-sm text-[#FDE68A]">
+            Void this export and generate it again so nobody is missed.
+          </p>
+          <ul className="space-y-1 text-sm text-[#FDE68A]">
+            {lateApproved.map((sheet) => (
+              <li key={sheet.id}>
+                {sheet.workerName} · {formatAuDate(sheet.workDate)} · {formatHours(sheet.hours)} hrs
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section className="space-y-3 rounded-2xl border border-navy/10 bg-white p-3">
         <PayWeekPicker payWeek={payWeek} basePath="/portal/admin/payroll" />
         <p className="text-sm text-navy/80">
-          Approved timesheets only, using the locked pay rate snapshot. Charge rates and margins stay off this screen.
+          Approved timesheets only, using the locked pay rate. Charge rates and margins stay off this screen.
         </p>
         <p className="text-sm text-navy/80">{SUPER_CHECK_NOTE}</p>
         <p className="text-sm text-navy/80">{PENALTY_NOTE}</p>
@@ -51,7 +70,7 @@ export function PayrollAdmin({
           </p>
         ) : null}
         <a className="pill pill-line-dark w-full" href={"/api/portal/admin/archive?week=" + encodeURIComponent(payWeek)}>
-          Download 7-year archive ZIP for this week
+          Download this week&apos;s 7-year archive
         </a>
         {!active ? (
           <button
@@ -88,8 +107,8 @@ export function PayrollAdmin({
             </p>
             <p className="text-navy/80">
               {line.start}–{line.finish} · {formatHours(line.hoursWorked)} hrs worked
-              {line.minimum4hApplied
-                ? " → " + formatHours(line.hoursPaid) + " hrs paid (4-hr minimum)"
+              {line.hoursPaid !== line.hoursWorked
+                ? " → " + formatHours(line.hoursPaid) + " hrs paid" + (line.minimum4hApplied ? " (4-hr minimum)" : " (30-min increment)")
                 : " · " + formatHours(line.hoursPaid) + " hrs paid"}
             </p>
             {payHoursLabel(line.hoursWorked, line.hoursPaid) ? (
