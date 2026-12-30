@@ -29,13 +29,19 @@ export function invoicePdfBadge(status: InvoiceDraft["status"]): "DRAFT" | "VOID
   return "DRAFT"
 }
 
-function pdfSafe(value: string): string {
+export function pdfSafeText(value: string): string {
   return value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/[–—]/g, "-")
     .replace(/→/g, "->")
-    .replace(/[^\x09\x0A\x0D\x20-\x7E]/g, " ")
+    .replace(/[^\x09\x0A\x0D\x20-\x7E]/g, "")
     .replace(/\s+/g, " ")
     .trim()
+}
+
+function pdfSafe(value: string): string {
+  return pdfSafeText(value)
 }
 
 function wrapText(text: string, font: PDFFont, size: number, maxWidth: number): string[] {

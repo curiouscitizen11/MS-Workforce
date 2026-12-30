@@ -1,6 +1,6 @@
 import { inflateSync } from "zlib"
 import { describe, expect, it } from "vitest"
-import { buildInvoicePdf, invoicePdfFilename } from "@/lib/portal/invoice-pdf"
+import { buildInvoicePdf, invoicePdfFilename, pdfSafeText } from "@/lib/portal/invoice-pdf"
 import type { InvoiceDraft, InvoiceLine } from "@/lib/portal/types"
 
 function decodePdfHex(text: string): string {
@@ -148,5 +148,20 @@ describe("draft invoice PDF", () => {
     expect(text).toContain("30-min")
     expect(text).toContain("increment")
     expect(text).toContain("$321.75")
+  })
+
+  it("normalizes accented worker names to WinAnsi-safe ASCII", async () => {
+    expect(pdfSafeText("Smoranč")).toBe("Smoranc")
+    expect(pdfSafeText("Dvořák")).toBe("Dvorak")
+    expect(pdfSafeText("René")).toBe("Rene")
+    const pdf = await buildInvoicePdf(
+      sampleDraft({
+        lines: [sampleLine({ workerName: "Jan Dvořák" })],
+      }),
+    )
+    const text = extractPdfText(pdf)
+    expect(text).toContain("Jan Dvorak")
+    expect(text).not.toContain("Dvo ák")
+    expect(text).not.toContain("Dvoák")
   })
 })

@@ -8,7 +8,7 @@ export function parseTime(value: string): number | null {
 }
 
 export const STANDARD_BREAK_MINUTES = 30
-export const BREAK_PRESET_MINUTES = [0, 30, 45, 60] as const
+export const BREAK_PRESET_MINUTES = [0, 30] as const
 const SHORT_SHIFT_MINUTES = 4 * 60
 
 export function breakPresetLabel(minutes: number): string {
@@ -16,14 +16,31 @@ export function breakPresetLabel(minutes: number): string {
   return minutes + " min"
 }
 
+export function shiftAllowsNoBreak(start: string, finish: string): boolean {
+  const startMin = parseTime(start)
+  const finishMin = parseTime(finish)
+  if (startMin === null || finishMin === null) return false
+  const span = finishMin - startMin
+  return span > 0 && span < SHORT_SHIFT_MINUTES
+}
+
 export function applyBreakPreset(
   minutes: number,
   currentBreakStart?: string,
-): { breakMinutes: number; breakStart: string } {
-  const allowed = (BREAK_PRESET_MINUTES as readonly number[]).includes(minutes) ? minutes : STANDARD_BREAK_MINUTES
+  shift?: { start: string; finish: string },
+): { breakMinutes: number; breakStart: string; warning: string | null } {
+  const requested = (BREAK_PRESET_MINUTES as readonly number[]).includes(minutes) ? minutes : STANDARD_BREAK_MINUTES
+  if (requested === 0 && shift && !shiftAllowsNoBreak(shift.start, shift.finish)) {
+    return {
+      breakMinutes: STANDARD_BREAK_MINUTES,
+      breakStart: currentBreakStart || "12:00",
+      warning: "Shifts of 4 hours or more need a 30-minute unpaid break.",
+    }
+  }
   return {
-    breakMinutes: allowed,
-    breakStart: allowed === 0 ? "" : currentBreakStart || "12:00",
+    breakMinutes: requested,
+    breakStart: requested === 0 ? "" : currentBreakStart || "12:00",
+    warning: null,
   }
 }
 

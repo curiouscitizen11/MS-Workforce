@@ -15,6 +15,7 @@ export type WorkerShiftRow = {
   status: TimesheetStatus
   stampedAt: string
   stampedLabel: string
+  stampCaption: string
 }
 
 const HIDDEN_KEYS = [
@@ -28,11 +29,24 @@ const HIDDEN_KEYS = [
 ] as const
 
 export function workerShiftStamp(sheet: Timesheet): string {
-  return sheet.approvedAt || sheet.workerConfirmedAt || sheet.adminManualAt || ""
+  if (sheet.status === "Approved" && sheet.approvedAt) return sheet.approvedAt
+  return sheet.workerConfirmedAt || sheet.adminManualAt || sheet.approvedAt || sheet.siteContactAt || ""
+}
+
+export function workerShiftStampCaption(sheet: Timesheet): string {
+  if (sheet.status === "Approved") return "Approved"
+  if (sheet.status === "Submitted") return "Submitted"
+  if (sheet.status === "Queried") return "Queried"
+  if (sheet.status === "Awaiting sign-off") return "Awaiting sign-off"
+  if (sheet.status === "Confirmed by phone") return "Confirmed by phone"
+  if (sheet.status === "Draft") return "Draft"
+  return sheet.status
 }
 
 export function toWorkerShiftRow(sheet: Timesheet): WorkerShiftRow {
   const stampedAt = workerShiftStamp(sheet)
+  const stampCaption = workerShiftStampCaption(sheet)
+  const stampedTime = stampedAt ? formatSydneyDateTime(stampedAt) : ""
   return {
     id: sheet.id,
     workDate: sheet.workDate,
@@ -45,7 +59,8 @@ export function toWorkerShiftRow(sheet: Timesheet): WorkerShiftRow {
     hoursLabel: formatHours(sheet.totalHours) + " hours",
     status: sheet.status,
     stampedAt,
-    stampedLabel: stampedAt ? formatSydneyDateTime(stampedAt) : "",
+    stampCaption,
+    stampedLabel: stampedTime ? stampCaption + " " + stampedTime : "",
   }
 }
 

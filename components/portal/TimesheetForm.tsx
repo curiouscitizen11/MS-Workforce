@@ -7,7 +7,7 @@ import { SignaturePad } from "@/components/portal/SignaturePad"
 import { fieldClass } from "@/components/portal/ui"
 import { emailError, emailProblem } from "@/lib/portal/email"
 import { formatDate, formatTime } from "@/lib/portal/dates"
-import { BREAK_PRESET_MINUTES, STANDARD_BREAK_MINUTES, applyBreakPreset, breakChoiceProblem, breakPresetLabel, formatBreak, formatHours, hoursSignStamp, hoursWarnings, paidHours, parseTime } from "@/lib/portal/hours"
+import { BREAK_PRESET_MINUTES, STANDARD_BREAK_MINUTES, applyBreakPreset, breakChoiceProblem, breakPresetLabel, formatBreak, formatHours, hoursSignStamp, hoursWarnings, paidHours, parseTime, shiftAllowsNoBreak } from "@/lib/portal/hours"
 import { workerCanEditTimesheet } from "@/lib/portal/timesheet-lock"
 import { SUPERVISOR_ROLES } from "@/lib/portal/types"
 import { WORK_DONE_MAX, workDoneProblem, workDoneText } from "@/lib/portal/work-done"
@@ -149,6 +149,7 @@ export function TimesheetForm({
   const [draft, setDraft] = useState("")
   const [error, setError] = useState("")
   const [queued, setQueued] = useState("")
+  const [breakNotice, setBreakNotice] = useState("")
   const [pending, startTransition] = useTransition()
   const savedSheetsRef = useRef(savedSheets)
   const signedHours = useRef<string | null>(
@@ -167,6 +168,7 @@ export function TimesheetForm({
   const locked = !workerCanEditTimesheet(saved?.status) && Boolean(saved)
   const preview = useMemo(() => paidHours(start, finish, breakMinutes), [start, finish, breakMinutes])
   const breakProblem = breakChoiceProblem({ start, finish, breakMinutes, breakStart })
+  const noBreakAllowed = shiftAllowsNoBreak(start, finish)
   const breakSlots = useMemo(() => {
     const startMin = parseTime(start)
     const finishMin = parseTime(finish)
@@ -340,9 +342,16 @@ export function TimesheetForm({
     if (picker === "finish") setFinish(draft)
     if (picker === "break") {
       const minutes = Number(draft)
-      setBreakMinutes(minutes)
-      if (minutes === 0) setBreakStart("")
-      else if (!breakStart) setBreakStart("12:00")
+      if (minutes === 0) {
+        const next = applyBreakPreset(0, breakStart, { start, finish })
+        setBreakMinutes(next.breakMinutes)
+        setBreakStart(next.breakStart)
+        setBreakNotice(next.warning || "")
+      } else {
+        setBreakMinutes(minutes)
+        if (!breakStart) setBreakStart("12:00")
+        setBreakNotice("")
+      }
     }
     if (picker === "break-start") setBreakStart(draft)
     setPicker(null)
@@ -554,9 +563,10 @@ export function TimesheetForm({
                   className={"portal-yn min-h-12 " + (on ? "portal-yn-on" : "")}
                   aria-pressed={on}
                   onClick={() => {
-                    const next = applyBreakPreset(minutes, breakStart)
+                    const next = applyBreakPreset(minutes, breakStart, { start, finish })
                     setBreakMinutes(next.breakMinutes)
                     setBreakStart(next.breakStart)
+                    setBreakNotice(next.warning || "")
                   }}
                 >
                   {breakPresetLabel(minutes)}
@@ -564,6 +574,20 @@ export function TimesheetForm({
               )
             })}
           </div>
+          {!noBreakAllowed ? (
+            <p className="text-sm text-navy/70" data-testid="break-rule">
+              Shifts of 4 hours or more need a 30-minute unpaid break.
+            </p>
+          ) : (
+            <p className="text-sm text-navy/70" data-testid="break-rule">
+              Short shifts can use no break, or a 30-minute unpaid break.
+            </p>
+          )}
+          {breakNotice || breakProblem ? (
+            <p role="alert" className="text-sm font-semibold text-[#B45309]" data-testid="break-warning">
+              {breakNotice || breakProblem}
+            </p>
+          ) : null}
           {breakMinutes > 0 ? (
             <PickChip
               id="break-start"
