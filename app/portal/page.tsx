@@ -134,6 +134,12 @@ export default async function DashboardPage() {
           <span aria-hidden="true">›</span>
         </Link>
       )}
+      {!waitingApproval ? (
+        <Link href="/portal/my-shifts" className="flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-navy/10 bg-white px-4 py-3 text-sm font-semibold">
+          <span>My Shifts</span>
+          <span aria-hidden="true">›</span>
+        </Link>
+      ) : null}
       {!waitingApproval && latest?.status === "Approved" ? (
         <Link href={"/portal/timesheet/" + latest.id} className="block rounded-2xl border border-navy/10 bg-white p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-navy/70">Signed hours</p>
