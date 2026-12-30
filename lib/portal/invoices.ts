@@ -1,5 +1,4 @@
 import { addDays, formatAuDate } from "@/lib/portal/dates"
-import { formatHours } from "@/lib/portal/hours"
 import { weekContaining } from "@/lib/portal/pay"
 import { isNswPublicHoliday } from "@/lib/portal/public-holidays"
 import { roundHalfUpCents, weekdayIndex } from "@/lib/portal/rate-cards"
@@ -63,15 +62,31 @@ export type InvoiceLineInput = {
   snapshot: RateSnapshot
 }
 
+export function formatBillHours(hours: number): string {
+  const cents = Math.round(hours * 100) / 100
+  if (Math.abs(cents * 10 - Math.round(cents * 10)) < 1e-9) return cents.toFixed(1)
+  return cents.toFixed(2)
+}
+
+function ceilHalfHour(worked: number): number {
+  const scaled = worked * 2
+  const nearest = Math.round(scaled)
+  if (Math.abs(scaled - nearest) < 1e-8) return nearest / 2
+  return Math.ceil(scaled - 1e-10) / 2
+}
+
 export function billedHours(worked: number): number {
   if (!Number.isFinite(worked) || worked <= 0) return 0
   if (worked < MINIMUM_BILLED_HOURS) return MINIMUM_BILLED_HOURS
-  return roundHalfUpCents(worked)
+  return ceilHalfHour(worked)
 }
 
 export function hoursLabel(worked: number, billed: number): string | null {
   if (worked > 0 && worked < MINIMUM_BILLED_HOURS) {
-    return formatHours(worked) + " hrs worked -> " + formatHours(billed) + " hrs billed (4-hr minimum)"
+    return formatBillHours(worked) + " hrs worked → " + formatBillHours(billed) + " hrs billed (4-hr minimum)"
+  }
+  if (worked >= MINIMUM_BILLED_HOURS && billed > worked) {
+    return formatBillHours(worked) + " hrs worked → " + formatBillHours(billed) + " hrs billed (30-min increment)"
   }
   return null
 }
@@ -255,7 +270,7 @@ export function invoiceLineInputFromSheet(
   role: string,
 ): InvoiceLineInput | { error: string } {
   if (sheet.status !== "Approved") return { error: "Only approved timesheets can go on a draft invoice." }
-  if (!sheet.rateSnapshot) return { error: sheet.workerName + " on " + formatAuDate(sheet.workDate) + " has no locked rate snapshot." }
+  if (!sheet.rateSnapshot) return { error: sheet.workerName + " on " + formatAuDate(sheet.workDate) + " has no locked rate." }
   return {
     timesheetId: sheet.id,
     workerId: sheet.workerId,

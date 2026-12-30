@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "crypto"
 import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
-import { PENDING_2FA_MS, isMock, sessionSecret } from "@/lib/portal/config"
+import { isMock, pending2faMs, sessionSecret } from "@/lib/portal/config"
 import { getStore } from "@/lib/portal/store"
 import type { OtpChallenge, Session, Worker } from "@/lib/portal/types"
 
@@ -156,9 +156,10 @@ export async function clearJoinDraft() {
 }
 
 export async function writePendingCookie(workerId: string, nowMs: number) {
-  const exp = Math.floor(nowMs / 1000) + PENDING_2FA_MS / 1000
+  const ttl = pending2faMs()
+  const exp = Math.floor(nowMs / 1000) + ttl / 1000
   const payload = workerId + "." + exp
-  ;(await cookies()).set(PENDING, payload + "." + sign(payload), await cookieOptions(PENDING_2FA_MS / 1000))
+  ;(await cookies()).set(PENDING, payload + "." + sign(payload), await cookieOptions(ttl / 1000))
 }
 
 export async function clearPendingCookie() {

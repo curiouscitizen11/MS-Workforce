@@ -19,6 +19,9 @@ export function PortalBottomNav({ role }: { role: "worker" | "admin" }) {
 
 export function PortalMain({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || ""
-  const wide = pathname.startsWith("/portal/admin/roster")
+  const wide =
+    pathname.startsWith("/portal/admin/roster") ||
+    pathname.startsWith("/portal/admin/payroll") ||
+    pathname.startsWith("/portal/admin/reports")
   return <div className={wide ? "portal-main portal-main-wide" : "portal-main"}>{children}</div>
 }

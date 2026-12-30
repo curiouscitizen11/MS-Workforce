@@ -557,6 +557,32 @@ export async function createWeekDraftInvoices(payWeek: string) {
   return result.ok ? { ok: true as const } : result
 }
 
+export async function createWeekPayrollExport(payWeek: string) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const { createPayrollExport } = await import("@/lib/portal/payroll-admin")
+  const result = await createPayrollExport(await getStore(), current.worker.id, payWeek, new Date())
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/payroll")
+    revalidatePath("/portal/admin/reports")
+  }
+  return result.ok ? { ok: true as const } : result
+}
+
+export async function voidAdminPayrollExport(exportId: string, reason: string) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const { voidPayrollExport } = await import("@/lib/portal/payroll-admin")
+  const result = await voidPayrollExport(await getStore(), current.worker.id, exportId, reason, new Date())
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/payroll")
+    revalidatePath("/portal/admin/reports")
+  }
+  return result.ok ? { ok: true as const } : result
+}
+
 export async function voidAdminDraftInvoice(draftId: string, reason: string) {
   const current = await readSession()
   if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }

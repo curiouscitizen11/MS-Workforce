@@ -61,7 +61,9 @@ export default async function AdminInvoiceDetailPage({ params }: { params: Promi
             </p>
             <p className="text-navy/80">
               {line.start}–{line.finish} · {formatHours(line.hoursWorked)} hrs worked
-              {line.minimumApplied ? " -> " + formatHours(line.hoursBilled) + " hrs billed (4-hr minimum)" : " · " + formatHours(line.hoursBilled) + " hrs billed"}
+              {line.hoursBilled !== line.hoursWorked
+                ? " → " + formatHours(line.hoursBilled) + " hrs billed" + (line.minimumApplied ? " (4-hr minimum)" : " (30-min increment)")
+                : " · " + formatHours(line.hoursBilled) + " hrs billed"}
             </p>
             <p className="font-semibold">
               {formatMoney(line.unitAmount)} × {formatHours(line.hoursBilled)} = {formatMoney(line.lineAmount)} ex GST

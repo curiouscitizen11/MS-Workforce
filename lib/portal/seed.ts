@@ -5,6 +5,7 @@ import {
   blankTickets,
   type Builder,
   type InvoiceDraft,
+  type PayrollExport,
   type Offer,
   type Placement,
   type PortalDocument,
@@ -14,7 +15,7 @@ import {
   type Worker,
 } from "@/lib/portal/types"
 
-export const SEED_VERSION = 14
+export const SEED_VERSION = 15
 
 export const WHAT_TO_BRING =
   "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce."
@@ -45,6 +46,7 @@ export type SeedData = {
   placements: Placement[]
   rateCards: RateCard[]
   invoiceDrafts: InvoiceDraft[]
+  payrollExports: PayrollExport[]
 }
 
 function baseWorker(partial: Pick<Worker, "id" | "name" | "mobile" | "status"> & Partial<Worker>, nowIso: string): Worker {
@@ -465,6 +467,8 @@ export function buildSeed(now = new Date()): SeedData {
         snapshotAt: nowIso,
         rateCardId: "rate-place-017",
         dailyFares: 20,
+        superPercent: 12,
+        workersCompPercent: 3.224,
       },
     },
     {
@@ -555,6 +559,8 @@ export function buildSeed(now = new Date()): SeedData {
       chargeRate: 50,
       faresApplicable: true,
       dailyFares: 20,
+      superPercent: 12,
+      workersCompPercent: 3.224,
       startDate: "2026-01-01",
       agreedBy: "Marek",
       agreedOn: "2026-01-01",
@@ -567,6 +573,8 @@ export function buildSeed(now = new Date()): SeedData {
       chargeRate: 52,
       faresApplicable: true,
       dailyFares: 20,
+      superPercent: 12,
+      workersCompPercent: 3.224,
       startDate: "2026-01-01",
       agreedBy: "Marek",
       agreedOn: "2026-01-01",
@@ -580,6 +588,8 @@ export function buildSeed(now = new Date()): SeedData {
       chargeRate: 50,
       faresApplicable: true,
       dailyFares: 20,
+      superPercent: 12,
+      workersCompPercent: 3.224,
       startDate: "2026-01-01",
       agreedBy: "Marek",
       agreedOn: "2026-01-01",
@@ -596,6 +606,8 @@ export function buildSeed(now = new Date()): SeedData {
       faresApplicable: true,
       dailyFares: 20,
       saturdayChargeRate: 70,
+      superPercent: 12,
+      workersCompPercent: 3.224,
       startDate: "2026-01-01",
       agreedBy: "Marek",
       agreedOn: "2026-01-01",
@@ -622,5 +634,6 @@ export function buildSeed(now = new Date()): SeedData {
     placements,
     rateCards,
     invoiceDrafts: [],
+    payrollExports: [],
   }
 }

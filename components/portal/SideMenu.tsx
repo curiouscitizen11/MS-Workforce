@@ -23,6 +23,8 @@ const adminItems: Item[] = [
   { href: "/portal/admin/rates", label: "Charge rate calculator", icon: "rates" },
   { href: "/portal/admin/rate-cards", label: "Rate cards", icon: "rates" },
   { href: "/portal/admin/invoices", label: "Draft invoices", icon: "rates" },
+  { href: "/portal/admin/payroll", label: "Payroll summary", icon: "hours" },
+  { href: "/portal/admin/reports", label: "Margin and hours", icon: "rates" },
   { href: "/portal/me", label: "Me", icon: "me" },
   { href: "/portal/me#preferences", label: "Preferences", icon: "preferences" },
 ]

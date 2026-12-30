@@ -16,6 +16,7 @@ import type {
   Placement,
   PortalDocument,
   InvoiceDraft,
+  PayrollExport,
   RateCard,
   ReminderLog,
   Session,
@@ -55,6 +56,7 @@ export type Store = {
   placements: Repo<Placement>
   rateCards: Repo<RateCard>
   invoiceDrafts: Repo<InvoiceDraft>
+  payrollExports: Repo<PayrollExport>
 }
 
 const KEYS = [
@@ -76,6 +78,7 @@ const KEYS = [
   "placements",
   "rateCards",
   "invoiceDrafts",
+  "payrollExports",
 ] as const
 
 type MemoryDb = SeedData
@@ -167,6 +170,7 @@ function bind(db: MemoryDb, persist: () => void): Store {
     placements: repoOf(db.placements, persist),
     rateCards: repoOf(db.rateCards, persist),
     invoiceDrafts: repoOf(db.invoiceDrafts, persist),
+    payrollExports: repoOf(db.payrollExports, persist),
   }
 }
 
