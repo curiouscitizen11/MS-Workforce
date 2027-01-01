@@ -63,13 +63,16 @@ export default async function AdminInvoiceDetailPage({ params }: { params: Promi
             <p className="text-navy/80">
               {line.kind === "meal-allowance" || line.kind === "fares" || line.kind === "lafha" || line.kind === "vehicle"
                 ? line.description
-                : line.start + "–" + line.finish + " · " + formatHours(line.hoursWorked) + " hrs worked" +
-                  (line.hoursBilled !== line.hoursWorked
-                    ? " → " + formatHours(line.hoursBilled) + " hrs billed" + (line.minimumApplied ? " (4-hr minimum)" : " (30-min increment)")
-                    : " · " + formatHours(line.hoursBilled) + " hrs billed")}
+                : line.start +
+                  "–" +
+                  line.finish +
+                  " · " +
+                  formatHours(line.hoursBilled) +
+                  (line.kind === "ordinary" || !line.kind ? " hrs billed" : " hrs") +
+                  (line.minimumApplied ? " (4-hr minimum)" : "")}
             </p>
             <p className="font-semibold">
-              {formatMoney(line.unitAmount)} × {formatHours(line.hoursBilled)} = {formatMoney(line.lineAmount)} ex GST
+              {formatMoney(line.unitAmount)} × {line.kind === "meal-allowance" || line.kind === "fares" ? "1" : formatHours(line.hoursBilled)} = {formatMoney(line.lineAmount)} ex GST
             </p>
             {line.flags.length ? <p className="mt-1 text-xs text-navy/70">{line.flags.join(" · ")}</p> : null}
           </li>
