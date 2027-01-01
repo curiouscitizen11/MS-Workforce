@@ -22,6 +22,7 @@ export function MissedTimesheetForm({
   const [finish, setFinish] = useState("15:30")
   const [breakMinutes, setBreakMinutes] = useState(30)
   const [breakStart, setBreakStart] = useState("12:00")
+  const [workThrough, setWorkThrough] = useState("")
   const [reason, setReason] = useState("")
   const [error, setError] = useState("")
   const [pending, startTransition] = useTransition()
@@ -41,6 +42,7 @@ export function MissedTimesheetForm({
             finish,
             breakMinutes,
             breakStart: breakMinutes === 0 ? undefined : breakStart,
+            workThrough: breakMinutes === 0 ? workThrough : undefined,
             reason,
           })
           if (!result.ok) {
@@ -116,6 +118,19 @@ export function MissedTimesheetForm({
           <input type="radio" name="missed-break" checked={breakMinutes === 30} onChange={() => setBreakMinutes(30)} />
           30-minute break
         </label>
+        {breakMinutes === 0 ? (
+          <fieldset className="mt-2 space-y-2">
+            <legend className="text-sm font-semibold">If the shift is over 5 hours with no break</legend>
+            <label className="flex min-h-12 items-start gap-3 text-sm font-semibold">
+              <input type="radio" name="missed-through" checked={workThrough === "voluntary"} onChange={() => setWorkThrough("voluntary")} />
+              Worker chose to work through
+            </label>
+            <label className="flex min-h-12 items-start gap-3 text-sm font-semibold">
+              <input type="radio" name="missed-through" checked={workThrough === "host-required"} onChange={() => setWorkThrough("host-required")} />
+              Builder/site required work-through
+            </label>
+          </fieldset>
+        ) : null}
         {breakMinutes === 30 ? (
           <label className="mt-2 block text-sm font-semibold" htmlFor="missed-break-start">
             Break start time

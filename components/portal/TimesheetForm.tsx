@@ -7,7 +7,7 @@ import { SignaturePad } from "@/components/portal/SignaturePad"
 import { fieldClass } from "@/components/portal/ui"
 import { emailError, emailProblem } from "@/lib/portal/email"
 import { formatDate, formatTime } from "@/lib/portal/dates"
-import { BREAK_PRESET_MINUTES, STANDARD_BREAK_MINUTES, applyBreakPreset, breakChoiceProblem, breakPresetLabel, formatBreak, formatHours, hoursSignStamp, hoursWarnings, paidHours, parseTime, shiftAllowsNoBreak } from "@/lib/portal/hours"
+import { BREAK_PRESET_MINUTES, STANDARD_BREAK_MINUTES, applyBreakPreset, breakChoiceProblem, breakPresetLabel, defaultBreakMinutes, formatBreak, formatHours, hoursSignStamp, hoursWarnings, needsWorkThroughChoice, paidHours, parseTime, type ClientBreakRule, type WorkThroughChoice } from "@/lib/portal/hours"
 import { workerCanEditTimesheet } from "@/lib/portal/timesheet-lock"
 import { SUPERVISOR_ROLES } from "@/lib/portal/types"
 import { WORK_DONE_MAX, workDoneProblem, workDoneText } from "@/lib/portal/work-done"
@@ -22,6 +22,7 @@ export type TimesheetShift = {
   finish: string
   signer: string
   signerRole: string
+  breakRule?: ClientBreakRule
 }
 
 export type SavedTimesheet = {
@@ -31,6 +32,7 @@ export type SavedTimesheet = {
   finish: string
   breakMinutes: number
   breakStart?: string
+  workThrough?: WorkThroughChoice
   tasks: string | string[]
   taskNote?: string
   incident: boolean
@@ -53,6 +55,7 @@ type Payload = {
   finish: string
   breakMinutes: number
   breakStart?: string
+  workThrough?: WorkThroughChoice
   tasks: string
   incident: boolean
   incidentNote?: string
@@ -131,8 +134,12 @@ export function TimesheetForm({
   const saved = findSaved(savedSheets, shift?.id)
   const [start, setStart] = useState(openingSaved?.start || opening?.start || "07:00")
   const [finish, setFinish] = useState(openingSaved?.finish || opening?.finish || "15:30")
-  const [breakMinutes, setBreakMinutes] = useState(snapBreak(openingSaved?.breakMinutes ?? STANDARD_BREAK_MINUTES))
+  const openingRule = opening?.breakRule || "none"
+  const [breakMinutes, setBreakMinutes] = useState(
+    snapBreak(openingSaved?.breakMinutes ?? defaultBreakMinutes(openingSaved?.start || opening?.start || "07:00", openingSaved?.finish || opening?.finish || "15:30", openingRule)),
+  )
   const [breakStart, setBreakStart] = useState(openingSaved?.breakStart || "12:00")
+  const [workThrough, setWorkThrough] = useState<WorkThroughChoice | "">(openingSaved?.workThrough || "")
   const [workDone, setWorkDone] = useState(workDoneText(openingSaved?.tasks, openingSaved?.taskNote))
   const [incident, setIncident] = useState<boolean | null>(openingSaved ? openingSaved.incident : null)
   const [incidentNote, setIncidentNote] = useState(openingSaved?.incidentNote || "")
@@ -154,21 +161,28 @@ export function TimesheetForm({
   const savedSheetsRef = useRef(savedSheets)
   const signedHours = useRef<string | null>(
     openingSaved?.signaturePng
-      ? [openingSaved.start, openingSaved.finish, String(openingSaved.breakMinutes), openingSaved.breakStart || ""].join("|")
+      ? hoursSignStamp({
+          start: openingSaved.start,
+          finish: openingSaved.finish,
+          breakMinutes: openingSaved.breakMinutes,
+          breakStart: openingSaved.breakStart,
+          workThrough: openingSaved.workThrough,
+        })
       : null,
   )
   const recordedBreak = breakMinutes === 0 ? "" : breakStart
-  const hoursKey = [start, finish, String(breakMinutes), recordedBreak].join("|")
+  const hoursKey = hoursSignStamp({ start, finish, breakMinutes, breakStart: recordedBreak, workThrough })
   const hoursDirty =
     !saved ||
     saved.start !== start ||
     saved.finish !== finish ||
     saved.breakMinutes !== breakMinutes ||
-    (saved.breakStart || "") !== recordedBreak
+    (saved.breakStart || "") !== recordedBreak ||
+    (saved.workThrough || "") !== (breakMinutes === 0 ? workThrough : "")
   const locked = !workerCanEditTimesheet(saved?.status) && Boolean(saved)
   const preview = useMemo(() => paidHours(start, finish, breakMinutes), [start, finish, breakMinutes])
-  const breakProblem = breakChoiceProblem({ start, finish, breakMinutes, breakStart })
-  const noBreakAllowed = shiftAllowsNoBreak(start, finish)
+  const breakProblem = breakChoiceProblem({ start, finish, breakMinutes, breakStart, workThrough })
+  const showWorkThrough = needsWorkThroughChoice(start, finish, breakMinutes)
   const breakSlots = useMemo(() => {
     const startMin = parseTime(start)
     const finishMin = parseTime(finish)
@@ -192,6 +206,7 @@ export function TimesheetForm({
         workDate?: string
         breakMinutes?: number
         breakStart?: string
+        workThrough?: WorkThroughChoice
         workDone?: string
         tasks?: string | string[]
       }
@@ -202,6 +217,7 @@ export function TimesheetForm({
       if (draft.finish) setFinish(draft.finish)
       if (typeof draft.breakMinutes === "number") setBreakMinutes(snapBreak(draft.breakMinutes))
       if (draft.breakStart) setBreakStart(draft.breakStart)
+      if (draft.workThrough === "voluntary" || draft.workThrough === "host-required") setWorkThrough(draft.workThrough)
       if (typeof draft.workDone === "string") setWorkDone(draft.workDone)
       else if (draft.tasks) setWorkDone(workDoneText(draft.tasks))
     } catch {
@@ -219,8 +235,8 @@ export function TimesheetForm({
   }, [hoursKey])
 
   useEffect(() => {
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ offerId, workDate, start, finish, breakMinutes, breakStart, workDone, incident }))
-  }, [offerId, workDate, start, finish, breakMinutes, breakStart, workDone, incident])
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ offerId, workDate, start, finish, breakMinutes, breakStart, workThrough, workDone, incident }))
+  }, [offerId, workDate, start, finish, breakMinutes, breakStart, workThrough, workDone, incident])
 
   useEffect(() => {
     const raw = window.localStorage.getItem(QUEUE_KEY)
@@ -261,8 +277,9 @@ export function TimesheetForm({
     setWorkDate(next.workDate)
     setStart(prior?.start || next.start)
     setFinish(prior?.finish || next.finish)
-    setBreakMinutes(snapBreak(prior?.breakMinutes ?? STANDARD_BREAK_MINUTES))
+    setBreakMinutes(snapBreak(prior?.breakMinutes ?? defaultBreakMinutes(prior?.start || next.start, prior?.finish || next.finish, next.breakRule || "none")))
     setBreakStart(prior?.breakStart || "12:00")
+    setWorkThrough(prior?.workThrough || "")
     setHoursConfirmed(false)
     setSignatureConfirmed(false)
     setWorkDone(workDoneText(prior?.tasks, prior?.taskNote))
@@ -275,7 +292,7 @@ export function TimesheetForm({
     setSignature(null)
     setAway(false)
     signedHours.current = prior?.signaturePng
-      ? [prior.start, prior.finish, String(prior.breakMinutes), prior.breakStart || ""].join("|")
+      ? hoursSignStamp({ start: prior.start, finish: prior.finish, breakMinutes: prior.breakMinutes, breakStart: prior.breakStart, workThrough: prior.workThrough })
       : null
   }
 
@@ -347,10 +364,12 @@ export function TimesheetForm({
         setBreakMinutes(next.breakMinutes)
         setBreakStart(next.breakStart)
         setBreakNotice(next.warning || "")
+        if (next.breakMinutes !== 0) setWorkThrough("")
       } else {
         setBreakMinutes(minutes)
         if (!breakStart) setBreakStart("12:00")
         setBreakNotice("")
+        setWorkThrough("")
       }
     }
     if (picker === "break-start") setBreakStart(draft)
@@ -377,6 +396,7 @@ export function TimesheetForm({
       finish,
       breakMinutes,
       breakStart: breakMinutes === 0 ? undefined : breakStart,
+      workThrough: breakMinutes === 0 && workThrough ? workThrough : undefined,
       tasks: workDone.trim(),
       incident,
       incidentNote: incident ? incidentNote : undefined,
@@ -402,6 +422,7 @@ export function TimesheetForm({
       finish,
       breakMinutes,
       breakStart: breakMinutes === 0 ? undefined : breakStart,
+      workThrough: breakMinutes === 0 && workThrough ? workThrough : undefined,
       tasks: workDone.trim(),
       incident,
       incidentNote: incident ? incidentNote : undefined,
@@ -412,7 +433,7 @@ export function TimesheetForm({
       supervisorRole: role,
       supervisorConfirmed,
       signaturePng,
-      signedHours: hoursSignStamp({ start, finish, breakMinutes, breakStart: breakMinutes === 0 ? "" : breakStart }),
+      signedHours: hoursSignStamp({ start, finish, breakMinutes, breakStart: breakMinutes === 0 ? "" : breakStart, workThrough }),
     }
   }
 
@@ -518,7 +539,7 @@ export function TimesheetForm({
           date={shift ? formatDate(shift.workDate) : ""}
           start={start}
           finish={finish}
-          breakLabel={formatBreak(breakMinutes, recordedBreak)}
+          breakLabel={formatBreak(breakMinutes, recordedBreak, workThrough)}
           paid={preview.ok ? formatHours(preview.hours) + " hours" : "Check the times"}
           workDone={workDone.trim()}
           incident={incident}
@@ -567,6 +588,7 @@ export function TimesheetForm({
                     setBreakMinutes(next.breakMinutes)
                     setBreakStart(next.breakStart)
                     setBreakNotice(next.warning || "")
+                    if (next.breakMinutes !== 0) setWorkThrough("")
                   }}
                 >
                   {breakPresetLabel(minutes)}
@@ -574,15 +596,36 @@ export function TimesheetForm({
               )
             })}
           </div>
-          {!noBreakAllowed ? (
-            <p className="text-sm text-navy/70" data-testid="break-rule">
-              Shifts of 4 hours or more need a 30-minute unpaid break.
-            </p>
-          ) : (
-            <p className="text-sm text-navy/70" data-testid="break-rule">
-              Short shifts can use no break, or a 30-minute unpaid break.
-            </p>
-          )}
+          <p className="text-sm text-navy/70" data-testid="break-rule">
+            {shift && defaultBreakMinutes(start, finish, shift.breakRule || "none") === 0
+              ? "Short shifts default to no break. A 30-minute unpaid break is still optional."
+              : "You can take a 30-minute unpaid break, or no break. Any shift length may be submitted with no break."}
+          </p>
+          {showWorkThrough ? (
+            <fieldset className="space-y-2" data-testid="work-through">
+              <legend className="text-sm font-semibold">No meal break on a shift over 5 hours</legend>
+              <label className="flex min-h-12 items-start gap-3 text-sm font-semibold">
+                <input
+                  type="radio"
+                  name="work-through"
+                  className="mt-1"
+                  checked={workThrough === "voluntary"}
+                  onChange={() => setWorkThrough("voluntary")}
+                />
+                I chose to work through my meal break; I was not asked to
+              </label>
+              <label className="flex min-h-12 items-start gap-3 text-sm font-semibold">
+                <input
+                  type="radio"
+                  name="work-through"
+                  className="mt-1"
+                  checked={workThrough === "host-required"}
+                  onChange={() => setWorkThrough("host-required")}
+                />
+                The builder/site required me to work through my meal break
+              </label>
+            </fieldset>
+          ) : null}
           {breakNotice || breakProblem ? (
             <p role="alert" className="text-sm font-semibold text-[#B45309]" data-testid="break-warning">
               {breakNotice || breakProblem}

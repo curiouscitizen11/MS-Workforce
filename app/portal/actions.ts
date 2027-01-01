@@ -448,6 +448,11 @@ export async function lodgeTimesheet(input: {
   finish: string
   breakMinutes: number
   breakStart?: string
+  workThrough?: string | null
+  laterBreakStart?: string
+  cribTaken?: boolean | null
+  lafhaDays?: number
+  vehicleKm?: number
   tasks?: string | string[]
   taskNote?: string
   incident: boolean
@@ -474,7 +479,21 @@ export async function lodgeTimesheet(input: {
   return result
 }
 
-export async function adjustTimesheet(sheetId: string, patch: { start: string; finish: string; breakMinutes: number; breakStart?: string; note?: string }) {
+export async function adjustTimesheet(
+  sheetId: string,
+  patch: {
+    start: string
+    finish: string
+    breakMinutes: number
+    breakStart?: string
+    workThrough?: string | null
+    laterBreakStart?: string
+    cribTaken?: boolean | null
+    lafhaDays?: number
+    vehicleKm?: number
+    note?: string
+  },
+) {
   const current = await readSession()
   if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
   const result = await correctTimesheet(await ctx(), current.worker.id, sheetId, patch)
@@ -573,6 +592,10 @@ export async function saveMissedTimesheet(input: {
   finish: string
   breakMinutes: number
   breakStart?: string
+  workThrough?: string | null
+  cribTaken?: boolean | null
+  lafhaDays?: number
+  vehicleKm?: number
   reason: string
 }) {
   const current = await readSession()

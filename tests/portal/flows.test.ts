@@ -160,6 +160,7 @@ describe("portal flows", () => {
       signaturePng: "data:image/png;base64,abc",
     })
     expect(refused.ok).toBe(false)
+    if (!refused.ok) expect(refused.error).toMatch(/over 5 hours/)
     const missingStart = await submitTimesheet(ctx, {
       workerId: "w-sam",
       offerId: "offer-sam-today",
@@ -321,12 +322,12 @@ describe("portal flows", () => {
     expect(afterShort?.originalSigned?.totalHours).toBe(8)
     expect(afterShort?.corrections?.[0]?.reason).toBe("Left site early")
     expect(afterShort?.rateSnapshot?.payRateUsed).toBeGreaterThan(0)
-    const longAgain = await correctTimesheet(ctx, "w-mav", result.id, { start: "07:00", finish: "15:30", breakMinutes: 0, note: "No break taken" })
-    expect(longAgain.ok).toBe(false)
+    const longAgain = await correctTimesheet(ctx, "w-mav", result.id, { start: "07:00", finish: "15:30", breakMinutes: 0, workThrough: "voluntary", note: "No break taken" })
+    expect(longAgain.ok).toBe(true)
     const restored = await correctTimesheet(ctx, "w-mav", result.id, { start: "07:00", finish: "15:30", breakMinutes: 30, breakStart: "12:00", note: "Restore signed hours" })
     expect(restored.ok).toBe(true)
     expect((await ctx.store.timesheets.get(result.id))?.signaturePng).toBe("data:image/png;base64,def")
-    expect((await ctx.store.timesheets.get(result.id))?.corrections).toHaveLength(2)
+    expect((await ctx.store.timesheets.get(result.id))?.corrections).toHaveLength(3)
   })
 
   it("clears ticket verification when a card changes", async () => {
