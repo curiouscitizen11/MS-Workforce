@@ -62,6 +62,7 @@ import {
   readOtpCookie,
   readPendingWorkerId,
   readActor,
+  readBuilderSession,
   readSession,
   requireAdmin,
   writeEmailCookie,
@@ -701,6 +702,79 @@ export async function signOutWorker(workerId: string) {
   const current = await readSession()
   if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
   return revokeSessions(await ctx(), current.worker.id, workerId)
+}
+
+export async function markAdminInvoiceIssued(
+  draftId: string,
+  input: { xeroInvoiceNumber: string; issueDate: string; dueDate?: string },
+) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const { markInvoiceIssued } = await import("@/lib/portal/invoice-lifecycle")
+  const result = await markInvoiceIssued(await getStore(), current.worker.id, draftId, input, new Date())
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/invoices")
+    revalidatePath("/portal/admin/invoices/" + draftId)
+    revalidatePath("/portal/builder/invoices")
+  }
+  return result.ok ? { ok: true as const } : result
+}
+
+export async function markAdminInvoicePaid(draftId: string, paidOn: string) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const { markInvoicePaid } = await import("@/lib/portal/invoice-lifecycle")
+  const result = await markInvoicePaid(await getStore(), current.worker.id, draftId, paidOn, new Date())
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/invoices/" + draftId)
+    revalidatePath("/portal/builder/invoices")
+  }
+  return result.ok ? { ok: true as const } : result
+}
+
+export async function unlockAdminInvoice(draftId: string, reason: string) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const { unlockIssuedInvoice } = await import("@/lib/portal/invoice-lifecycle")
+  const result = await unlockIssuedInvoice(await getStore(), current.worker.id, draftId, reason, new Date())
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/invoices/" + draftId)
+  }
+  return result.ok ? { ok: true as const } : result
+}
+
+export async function resolveAdminInvoiceQuery(queryId: string) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const { resolveInvoiceQuery } = await import("@/lib/portal/invoice-lifecycle")
+  const result = await resolveInvoiceQuery(await getStore(), current.worker.id, queryId, new Date())
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/invoices/" + result.query.invoiceId)
+  }
+  return result.ok ? { ok: true as const } : result
+}
+
+export async function submitBuilderInvoiceQuery(input: { invoiceId: string; note: string; lineId?: string; timesheetId?: string }) {
+  const current = await readBuilderSession()
+  if (!current) return { ok: false as const, error: "Builder login is required." }
+  const { submitInvoiceQuery } = await import("@/lib/portal/invoice-lifecycle")
+  const result = await submitInvoiceQuery(
+    await getStore(),
+    current.account.id,
+    current.account.builderId,
+    input,
+    new Date(),
+  )
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/builder/invoices/" + input.invoiceId)
+    revalidatePath("/portal/admin/invoices/" + input.invoiceId)
+  }
+  return result.ok ? { ok: true as const } : result
 }
 
 export async function devMode() {

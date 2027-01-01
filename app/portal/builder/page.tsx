@@ -33,6 +33,11 @@ export default async function BuilderHomePage() {
           Signed timesheets
         </Link>
       </p>
+      <p>
+        <Link href="/portal/builder/invoices" className="pill pill-line-dark w-full">
+          Invoices
+        </Link>
+      </p>
       {home.placements.length ? (
         <ul className="space-y-3">
           {home.placements.map((placement) => (

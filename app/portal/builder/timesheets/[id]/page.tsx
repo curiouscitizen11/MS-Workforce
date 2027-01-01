@@ -2,9 +2,12 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { DemoBanner, Heading } from "@/components/portal/ui"
+import { BuilderInvoiceQueryForm } from "@/components/portal/BuilderInvoiceQueryForm"
+import { invoiceDraftWindowOpen } from "@/lib/portal/builder-invoices"
 import { timesheetForBuilder } from "@/lib/portal/builder-timesheets"
 import { isMock } from "@/lib/portal/config"
 import { formatSydneyDateTime } from "@/lib/portal/dates"
+import { openInvoiceForTimesheet } from "@/lib/portal/invoice-lifecycle"
 import { requireBuilder } from "@/lib/portal/session"
 import { getStore } from "@/lib/portal/store"
 
@@ -14,8 +17,10 @@ export const dynamic = "force-dynamic"
 export default async function BuilderTimesheetDetailPage({ params }: { params: Promise<{ id: string }> | { id: string } }) {
   const current = await requireBuilder()
   const { id } = await Promise.resolve(params)
-  const sheet = await timesheetForBuilder(await getStore(), current.account.builderId, id)
+  const store = await getStore()
+  const sheet = await timesheetForBuilder(store, current.account.builderId, id)
   if (!sheet) notFound()
+  const invoice = await openInvoiceForTimesheet(store, current.account.builderId, id)
   return (
     <div className="space-y-4">
       <DemoBanner mock={isMock()} />
@@ -42,6 +47,9 @@ export default async function BuilderTimesheetDetailPage({ params }: { params: P
           <p className="text-sm">No supervisor signature yet.</p>
         )}
       </section>
+      {invoice && invoiceDraftWindowOpen(invoice) ? (
+        <BuilderInvoiceQueryForm invoiceId={invoice.id} timesheetId={sheet.id} label="Query hours on this timesheet" />
+      ) : null}
       <p className="text-sm">
         <Link href="/portal/builder/timesheets" className="inline-flex min-h-11 items-center font-semibold text-teal-600 underline">
           Back to this week

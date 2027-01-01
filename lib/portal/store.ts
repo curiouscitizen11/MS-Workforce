@@ -17,6 +17,7 @@ import type {
   Placement,
   PortalDocument,
   InvoiceDraft,
+  InvoiceQuery,
   PayrollExport,
   RateCard,
   ReminderLog,
@@ -63,6 +64,7 @@ export type Store = {
   placements: BuilderRepo<Placement>
   rateCards: Repo<RateCard>
   invoiceDrafts: Repo<InvoiceDraft>
+  invoiceQueries: BuilderRepo<InvoiceQuery>
   payrollExports: Repo<PayrollExport>
 }
 
@@ -86,6 +88,7 @@ const KEYS = [
   "placements",
   "rateCards",
   "invoiceDrafts",
+  "invoiceQueries",
   "payrollExports",
 ] as const
 
@@ -189,6 +192,7 @@ function bind(db: MemoryDb, persist: () => void): Store {
     placements: builderRepo(db.placements, persist),
     rateCards: repoOf(db.rateCards, persist),
     invoiceDrafts: repoOf(db.invoiceDrafts, persist),
+    invoiceQueries: builderRepo(db.invoiceQueries, persist),
     payrollExports: repoOf(db.payrollExports, persist),
   }
 }

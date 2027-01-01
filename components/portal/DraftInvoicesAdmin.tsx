@@ -67,7 +67,9 @@ export function DraftInvoicesAdmin({
             <a href={"/portal/admin/invoices/" + draft.id} className="block min-h-12">
               <span className="flex items-center justify-between gap-2">
                 <span className="text-sm font-semibold">{draft.builderName}</span>
-                <span className="portal-chip portal-chip-pending">DRAFT</span>
+                <span className="portal-chip portal-chip-pending">
+                  {draft.status === "paid" ? "PAID" : draft.status === "issued" || draft.status === "entered-in-xero" ? "ISSUED" : "DRAFT"}
+                </span>
               </span>
               <span className="mt-1 block text-xs text-navy/70">
                 {draft.draftNumber} · {formatAuDate(draft.invoiceDate)} · due {formatAuDate(draft.dueDate)}

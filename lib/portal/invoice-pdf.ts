@@ -1,4 +1,6 @@
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from "pdf-lib"
+import { invoiceIsIssuedLike } from "@/lib/portal/builder-invoices"
+import { companyAbn, companyPaymentLines, taxInvoiceDetailsLabel, taxInvoiceDetailsReady } from "@/lib/portal/company"
 import { formatBillHours, formatMoney, formatXeroDate, hoursLabel } from "@/lib/portal/invoices"
 import type { InvoiceDraft, InvoiceLine } from "@/lib/portal/types"
 
@@ -14,8 +16,7 @@ const WHITE = rgb(1, 1, 1)
 const WATERMARK = rgb(0.82, 0.18, 0.18)
 
 export function invoiceAbnLabel(env: NodeJS.ProcessEnv = process.env): string {
-  const override = env.INVOICE_ABN?.trim()
-  return override || "Pending registration"
+  return companyAbn(undefined, env) || "Pending registration"
 }
 
 export function invoicePdfFilename(invoiceNumber: string): string {
@@ -23,9 +24,14 @@ export function invoicePdfFilename(invoiceNumber: string): string {
   return "MS-Workforce-Invoice-" + safe + ".pdf"
 }
 
+export function invoicePdfNumber(draft: InvoiceDraft): string {
+  if (invoiceIsIssuedLike(draft) && draft.xeroInvoiceNumber) return draft.xeroInvoiceNumber
+  return draft.draftNumber
+}
+
 export function invoicePdfBadge(status: InvoiceDraft["status"]): "DRAFT" | "VOID" | null {
   if (status === "void") return "VOID"
-  if (status === "draft") return "DRAFT"
+  if (status === "issued" || status === "paid" || status === "entered-in-xero") return null
   return "DRAFT"
 }
 
@@ -108,7 +114,7 @@ function drawWatermark(page: PDFPage, fonts: Fonts, badge: "DRAFT" | "VOID") {
   })
 }
 
-function drawHeader(page: PDFPage, fonts: Fonts, badge: "DRAFT" | "VOID" | null, abn: string) {
+function drawHeader(page: PDFPage, fonts: Fonts, badge: "DRAFT" | "VOID" | null, details: string) {
   page.drawRectangle({ x: 0, y: A4_HEIGHT - 78, width: A4_WIDTH, height: 78, color: NAVY })
   page.drawText("MS Workforce", {
     x: MARGIN,
@@ -117,7 +123,7 @@ function drawHeader(page: PDFPage, fonts: Fonts, badge: "DRAFT" | "VOID" | null,
     font: fonts.bold,
     color: WHITE,
   })
-  page.drawText("ABN: " + pdfSafe(abn), {
+  page.drawText(pdfSafe(details), {
     x: MARGIN,
     y: A4_HEIGHT - 54,
     size: 9,
@@ -151,8 +157,8 @@ function drawHeader(page: PDFPage, fonts: Fonts, badge: "DRAFT" | "VOID" | null,
   }
 }
 
-function drawFooter(page: PDFPage, fonts: Fonts, pageNumber: number, pageCount: number) {
-  page.drawText("Draft invoice for review. Xero issues the final invoice.", {
+function drawFooter(page: PDFPage, fonts: Fonts, pageNumber: number, pageCount: number, issued: boolean) {
+  page.drawText(issued ? "Xero issued the final invoice. This PDF is a portal copy." : "DRAFT - not a tax invoice. Xero issues the final invoice.", {
     x: MARGIN,
     y: 24,
     size: 8,
@@ -169,13 +175,14 @@ function drawFooter(page: PDFPage, fonts: Fonts, pageNumber: number, pageCount: 
   })
 }
 
-export async function buildInvoicePdf(draft: InvoiceDraft, options?: { abn?: string }): Promise<Uint8Array> {
+export async function buildInvoicePdf(draft: InvoiceDraft, _options?: { abn?: string }): Promise<Uint8Array> {
   const doc = await PDFDocument.create()
   const fonts: Fonts = {
     regular: await doc.embedFont(StandardFonts.Helvetica),
     bold: await doc.embedFont(StandardFonts.HelveticaBold),
   }
-  const abn = options?.abn?.trim() || invoiceAbnLabel()
+  const issued = invoiceIsIssuedLike(draft)
+  const details = taxInvoiceDetailsLabel()
   const badge = invoicePdfBadge(draft.status)
   const pages: PDFPage[] = []
 
@@ -183,7 +190,7 @@ export async function buildInvoicePdf(draft: InvoiceDraft, options?: { abn?: str
     const page = doc.addPage([A4_WIDTH, A4_HEIGHT])
     pages.push(page)
     if (badge) drawWatermark(page, fonts, badge)
-    drawHeader(page, fonts, badge, abn)
+    drawHeader(page, fonts, badge, details)
     return page
   }
 
@@ -200,15 +207,19 @@ export async function buildInvoicePdf(draft: InvoiceDraft, options?: { abn?: str
     page.drawText(pdfSafe(text), { x, y, size, font, color })
   }
 
-  write("Draft tax invoice", 14, fonts.bold)
+  write(issued ? "Tax invoice" : "DRAFT - not a tax invoice", 14, fonts.bold)
   y -= 20
+  if (!taxInvoiceDetailsReady()) {
+    write("Tax invoice details pending registration", 10, fonts.regular, MUTED)
+    y -= 16
+  }
   write("Builder: " + draft.builderName, 11, fonts.bold)
   y -= 16
   write("PO / Reference: " + (draft.poNumber || "None"), 10, fonts.regular)
   y -= 14
-  write("Invoice number: " + draft.draftNumber, 10, fonts.regular)
+  write("Invoice number: " + invoicePdfNumber(draft), 10, fonts.regular)
   y -= 14
-  write("Invoice date: " + formatXeroDate(draft.invoiceDate), 10, fonts.regular)
+  write((issued ? "Issue date: " : "Draft date: ") + formatXeroDate(issued && draft.issueDate ? draft.issueDate : draft.invoiceDate), 10, fonts.regular)
   y -= 14
   write("Due date: " + formatXeroDate(draft.dueDate) + "  (14-day terms)", 10, fonts.regular)
   y -= 22
@@ -321,8 +332,16 @@ export async function buildInvoicePdf(draft: InvoiceDraft, options?: { abn?: str
   y = boxTop - boxHeight - 22
   write("Payment due within 14 days.", 10, fonts.bold)
   y -= 16
-  write("This is a draft for review. Xero issues the final invoice.", 9, fonts.regular, MUTED)
+  if (issued) {
+    for (const line of companyPaymentLines()) {
+      write(line, 9, fonts.regular, MUTED)
+      y -= 12
+    }
+    write("This is a portal copy of the invoice issued in Xero.", 9, fonts.regular, MUTED)
+  } else {
+    write("DRAFT - not a tax invoice. This is a draft for review. Xero issues the final invoice.", 9, fonts.regular, MUTED)
+  }
 
-  pages.forEach((item, index) => drawFooter(item, fonts, index + 1, pages.length))
+  pages.forEach((item, index) => drawFooter(item, fonts, index + 1, pages.length, issued))
   return doc.save()
 }

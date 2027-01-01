@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { buildInvoicePdf, invoicePdfFilename } from "@/lib/portal/invoice-pdf"
+import { buildInvoicePdf, invoicePdfFilename, invoicePdfNumber } from "@/lib/portal/invoice-pdf"
 import { readSession } from "@/lib/portal/session"
 import { getStore } from "@/lib/portal/store"
 
@@ -16,7 +16,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   return new NextResponse(Buffer.from(pdf), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": 'attachment; filename="' + invoicePdfFilename(draft.draftNumber) + '"',
+      "Content-Disposition": 'attachment; filename="' + invoicePdfFilename(invoicePdfNumber(draft)) + '"',
       "Cache-Control": "no-store",
     },
   })

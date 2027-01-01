@@ -153,8 +153,8 @@ export async function voidDraftInvoice(
   const draft = await store.invoiceDrafts.get(draftId)
   if (!draft) return fail("That draft invoice was not found.")
   if (draft.status === "void") return fail("That draft invoice is already void.")
-  if (draft.status === "entered-in-xero") {
-    return fail("This invoice is already in Xero. Use a credit note or the next invoice, never a silent void.")
+  if (draft.status === "entered-in-xero" || draft.status === "issued" || draft.status === "paid") {
+    return fail("This invoice is already issued. Unlock it only to correct the issued details. Use a credit note in Xero, never a silent void.")
   }
   const note = reason.trim()
   if (!note) return fail("Add a reason for voiding this draft.")
