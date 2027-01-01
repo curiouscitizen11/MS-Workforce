@@ -49,7 +49,7 @@ test.describe("worker PDF protection and phone polish", () => {
     await expect(page.getByText("The builder/site required me to work through my meal break")).toBeVisible()
     const breakChip = page.getByTestId("hours-line").getByRole("button", { name: "Break None" })
     await expect(breakChip).toHaveCount(1)
-    await expect(page.getByTestId("paid-hours")).toContainText("8.5 hours")
+    await expect(page.getByTestId("paid-hours").filter({ hasText: "8.5 hours" })).toHaveCount(1)
     await page.goto("/portal/my-shifts")
     await expect(page.getByRole("heading", { name: "My Shifts" })).toBeVisible()
     await expect(page.getByTestId("my-shifts-list")).toBeVisible()
