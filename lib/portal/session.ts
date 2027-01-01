@@ -195,6 +195,7 @@ async function readStoredSession(parsed: {
   if (!isMock()) {
     if (!stored || stored.workerId !== parsed.workerId || Date.parse(stored.expiresAt) < Date.now()) return null
   }
+  if (stored && (stored.workerId !== parsed.workerId || stored.role !== parsed.role)) return null
   const session = stored || {
     id: parsed.id,
     workerId: parsed.workerId,
@@ -204,6 +205,7 @@ async function readStoredSession(parsed: {
     expiresAt: parsed.expiresAt,
   }
   if (session.workerId !== parsed.workerId) return null
+  if (parsed.role && session.role !== parsed.role) return null
   return session
 }
 
@@ -219,12 +221,13 @@ export async function readActor(): Promise<PortalActor | null> {
   const session = await readStoredSession(parsed)
   if (!session) return null
   const store = await getStore()
-  if (session.role === "builder" || parsed.role === "builder") {
+  if (session.role === "builder") {
+    if (parsed.role !== "builder") return null
     const account = await store.builderAccounts.get(session.workerId)
     if (!account || account.status !== "Active") return null
     const builder = await store.builders.get(account.builderId)
     if (!builder) return null
-    if (session.builderId && session.builderId !== account.builderId) return null
+    if (!session.builderId || session.builderId !== account.builderId) return null
     return {
       kind: "builder",
       session: { ...session, role: "builder", builderId: account.builderId },

@@ -105,6 +105,7 @@ export async function placementForBuilder(
   if (!builderId || !placementId) return null
   const placement = await store.placements.get(placementId)
   if (!placement || placement.builderId !== builderId) return null
+  if (!placementIsActive(placement, today)) return null
   const workers = await store.workers.all()
   return toBuilderPlacementView(placement, workers, today)
 }

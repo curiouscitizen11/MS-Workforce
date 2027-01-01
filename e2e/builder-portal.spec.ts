@@ -33,6 +33,8 @@ test.describe("builder A isolation", () => {
 
     const guessed = await page.request.get("/api/portal/builder/placements/place-p-2026-031")
     expect(guessed.status()).toBe(404)
+    const ended = await page.request.get("/api/portal/builder/placements/place-p-2026-022")
+    expect(ended.status()).toBe(404)
     const own = await page.request.get("/api/portal/builder/placements/place-p-2026-017")
     expect(own.status()).toBe(200)
     const list = await page.request.get("/api/portal/builder/placements")

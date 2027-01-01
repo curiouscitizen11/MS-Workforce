@@ -43,6 +43,7 @@ describe("builder placement isolation", () => {
     const store = createMemoryStore({ seed: true, now: new Date("2026-12-20T01:00:00.000Z") })
     expect(await placementForBuilder(store, "builder-example", "place-p-2026-031", today)).toBeNull()
     expect(await placementForBuilder(store, "builder-harbour", "place-p-2026-017", today)).toBeNull()
+    expect(await placementForBuilder(store, "builder-example", "place-p-2026-022", today)).toBeNull()
     const own = await placementForBuilder(store, "builder-example", "place-p-2026-017", today)
     expect(own?.placementRef).toBe("P-2026-017")
     expect(own?.workers).toEqual(["Sam L."])

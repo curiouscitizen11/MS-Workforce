@@ -141,4 +141,20 @@ describe("builder pages and API isolation", () => {
     )
     expect(blocked.status).toBe(401)
   })
+
+  it("rejects a builder cookie whose builder id does not match the login record", async () => {
+    cookieJar.value = sessionCookieValue(session("ba-alex-example", "builder", "builder-harbour"))
+    await expect(BuilderHomePage()).rejects.toThrow("REDIRECT:/portal/builder/login")
+    const list = await getBuilderPlacements()
+    expect(list.status).toBe(401)
+  })
+
+  it("hides an ended placement even when the id belongs to the signed-in builder", async () => {
+    cookieJar.value = sessionCookieValue(session("ba-alex-example", "builder", "builder-example"))
+    await expect(BuilderPlacementPage({ params: { id: "place-p-2026-022" } })).rejects.toThrow("NOT_FOUND")
+    const ended = await getBuilderPlacement(new Request("http://localhost/api/portal/builder/placements/place-p-2026-022"), {
+      params: Promise.resolve({ id: "place-p-2026-022" }),
+    })
+    expect(ended.status).toBe(404)
+  })
 })
