@@ -1,11 +1,15 @@
 import type { Metadata, Viewport } from "next"
 import Link from "next/link"
-import { cookies } from "next/headers"
+import { cookies, headers } from "next/headers"
+import { notFound } from "next/navigation"
 import PortalOpeningSoon from "@/components/PortalOpeningSoon"
 import { AddHomeHint } from "@/components/portal/AddHomeHint"
 import { PortalBottomNav, PortalHeaderSlot, PortalMain } from "@/components/portal/PortalChrome"
 import { portalReachable } from "@/lib/portal/access"
+import { placementForBuilder } from "@/lib/portal/builder-portal"
+import { sydneyToday } from "@/lib/portal/dates"
 import { readActor } from "@/lib/portal/session"
+import { getStore } from "@/lib/portal/store"
 import { THEME_COOKIE, themeFromCookie } from "@/lib/portal/theme"
 
 export const metadata: Metadata = {
@@ -52,6 +56,17 @@ export default async function PortalLayout({ children }: { children: React.React
     )
   }
   const current = await readActor()
+  const path = (await headers()).get("x-msw-path") || ""
+  const placementMatch = /^\/portal\/builder\/placements\/([^/]+)\/?$/.exec(path)
+  if (placementMatch && current?.kind === "builder") {
+    const placement = await placementForBuilder(
+      await getStore(),
+      current.account.builderId,
+      decodeURIComponent(placementMatch[1]),
+      sydneyToday(),
+    )
+    if (!placement) notFound()
+  }
   const home =
     current?.kind === "builder" ? "/portal/builder" : current?.worker.role === "admin" ? "/portal/admin" : "/portal"
   const chromeName = current?.kind === "builder" ? current.account.name : current?.worker.name

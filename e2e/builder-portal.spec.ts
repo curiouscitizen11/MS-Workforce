@@ -27,9 +27,12 @@ test.describe("builder A isolation", () => {
     await page.goto("/portal/builder/placements/place-p-2026-017")
     await expect(page.getByRole("heading", { name: "Sam L." })).toBeVisible()
 
-    await page.goto("/portal/builder/placements/place-p-2026-031")
+    const guessedPage = await page.goto("/portal/builder/placements/place-p-2026-031")
+    expect(guessedPage?.status()).toBe(404)
     await expect(page.getByRole("heading", { name: "Jordan B." })).toHaveCount(0)
     await expect(page.getByText("P-2026-031")).toHaveCount(0)
+    const endedPage = await page.goto("/portal/builder/placements/place-p-2026-022")
+    expect(endedPage?.status()).toBe(404)
 
     const guessed = await page.request.get("/api/portal/builder/placements/place-p-2026-031")
     expect(guessed.status()).toBe(404)
@@ -56,7 +59,8 @@ test.describe("builder B isolation", () => {
     await expect(page.getByText("Jordan B.")).toBeVisible()
     await expect(page.getByText("Example Build Co")).toHaveCount(0)
     await expect(page.getByText("Sam L.")).toHaveCount(0)
-    await page.goto("/portal/builder/placements/place-p-2026-017")
+    const guessedPage = await page.goto("/portal/builder/placements/place-p-2026-017")
+    expect(guessedPage?.status()).toBe(404)
     await expect(page.getByText("Sam L.")).toHaveCount(0)
     const guessed = await page.request.get("/api/portal/builder/placements/place-p-2026-017")
     expect(guessed.status()).toBe(404)

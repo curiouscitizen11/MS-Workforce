@@ -16,7 +16,9 @@ export function proxy(request: NextRequest) {
       url.search = ""
       return NextResponse.redirect(url)
     }
-    return NextResponse.next()
+    const requestHeaders = new Headers(request.headers)
+    requestHeaders.set("x-msw-path", request.nextUrl.pathname)
+    return NextResponse.next({ request: { headers: requestHeaders } })
   }
 
   const { pathname } = request.nextUrl
