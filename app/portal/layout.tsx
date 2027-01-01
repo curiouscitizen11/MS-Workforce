@@ -7,6 +7,7 @@ import { AddHomeHint } from "@/components/portal/AddHomeHint"
 import { PortalBottomNav, PortalHeaderSlot, PortalMain } from "@/components/portal/PortalChrome"
 import { portalReachable } from "@/lib/portal/access"
 import { placementForBuilder } from "@/lib/portal/builder-portal"
+import { timesheetForBuilder } from "@/lib/portal/builder-timesheets"
 import { sydneyToday } from "@/lib/portal/dates"
 import { readActor } from "@/lib/portal/session"
 import { getStore } from "@/lib/portal/store"
@@ -66,6 +67,11 @@ export default async function PortalLayout({ children }: { children: React.React
       sydneyToday(),
     )
     if (!placement) notFound()
+  }
+  const timesheetMatch = /^\/portal\/builder\/timesheets\/([^/]+)\/?$/.exec(path)
+  if (timesheetMatch && current?.kind === "builder") {
+    const sheet = await timesheetForBuilder(await getStore(), current.account.builderId, decodeURIComponent(timesheetMatch[1]))
+    if (!sheet) notFound()
   }
   const home =
     current?.kind === "builder" ? "/portal/builder" : current?.worker.role === "admin" ? "/portal/admin" : "/portal"
