@@ -28,6 +28,11 @@ export default async function BuilderHomePage() {
         title={home.builder.name}
         text="Active placements for your sites. Worker names show the first name and last initial only."
       />
+      <p>
+        <Link href="/portal/builder/timesheets" className="pill pill-line-dark w-full">
+          Signed timesheets
+        </Link>
+      </p>
       {home.placements.length ? (
         <ul className="space-y-3">
           {home.placements.map((placement) => (
