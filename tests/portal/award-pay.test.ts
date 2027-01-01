@@ -130,4 +130,30 @@ describe("weekday overtime, meal allowance and separate invoice lines", () => {
     expect(saturday.ordinaryHours).toBe(10.5)
     expect(saturday.weekendOrHoliday).toBe(true)
   })
+
+  it("treats a crib break as taken unless admin marks it missed", () => {
+    const taken = splitTimesheetPay({
+      workDate: "2027-01-11",
+      start: "07:00",
+      finish: "17:30",
+      breakMinutes: 0,
+      hoursWorked: 10.5,
+      workThrough: "voluntary",
+      snapshot,
+    })
+    expect(taken.cribMissed).toBe(false)
+    expect(taken.cribExtraHours).toBe(0)
+    const missed = splitTimesheetPay({
+      workDate: "2027-01-11",
+      start: "07:00",
+      finish: "17:30",
+      breakMinutes: 0,
+      hoursWorked: 10.5,
+      workThrough: "voluntary",
+      cribTaken: false,
+      snapshot,
+    })
+    expect(missed.cribMissed).toBe(true)
+    expect(missed.cribExtraHours).toBeCloseTo(20 / 60)
+  })
 })

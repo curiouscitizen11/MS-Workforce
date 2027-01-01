@@ -62,8 +62,15 @@ function wrapText(text: string, font: PDFFont, size: number, maxWidth: number): 
   return lines
 }
 
+function isAllowanceLine(line: InvoiceLine): boolean {
+  return line.kind === "meal-allowance" || line.kind === "fares" || line.kind === "lafha" || line.kind === "vehicle"
+}
+
 function hoursCell(line: InvoiceLine): string {
-  return formatBillHours(line.hoursBilled)
+  if (!isAllowanceLine(line)) return formatBillHours(line.hoursBilled)
+  if (line.kind === "lafha") return formatBillHours(line.hoursBilled) + " day"
+  if (line.kind === "vehicle") return formatBillHours(line.hoursBilled) + " km"
+  return "1"
 }
 
 function flagNotes(line: InvoiceLine): string {
@@ -211,7 +218,7 @@ export async function buildInvoicePdf(draft: InvoiceDraft, options?: { abn?: str
     { key: "role", label: "Role", width: 72 },
     { key: "date", label: "Date", width: 62 },
     { key: "time", label: "Start-Finish", width: 70 },
-    { key: "hours", label: "Hours", width: 88 },
+    { key: "hours", label: "Hours / Qty", width: 88 },
     { key: "rate", label: "Rate ex-GST", width: 68 },
     { key: "amount", label: "Amount ex-GST", width: 67 },
   ] as const

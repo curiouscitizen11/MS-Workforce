@@ -424,7 +424,7 @@ export type Timesheet = {
   laterBreakStart?: string
   /** Client break setting at submit time. */
   clientBreakRule?: ClientBreakRule
-  /** Paid crib after 2 hours of overtime. False means the 20-minute crib was missed. */
+  /** Paid crib after 2 hours of overtime. Defaults to taken. Only admin can mark it missed. */
   cribTaken?: boolean | null
   lafhaDays?: number
   vehicleKm?: number

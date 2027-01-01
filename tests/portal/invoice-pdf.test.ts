@@ -150,6 +150,31 @@ describe("draft invoice PDF", () => {
     expect(text).toContain("$321.75")
   })
 
+  it("shows quantity instead of hours on allowance lines", async () => {
+    const pdf = await buildInvoicePdf(
+      sampleDraft({
+        lines: [
+          sampleLine(),
+          sampleLine({
+            lineId: "ts-1:meal-allowance",
+            kind: "meal-allowance",
+            hoursBilled: 1,
+            unitAmount: 19.74,
+            lineAmount: 19.74,
+            description: "Meal allowance",
+          }),
+        ],
+        subtotal: 539.74,
+        gst: 53.97,
+        total: 593.71,
+      }),
+    )
+    const text = extractPdfText(pdf)
+    expect(text).toContain("Hours / Qty")
+    expect(text).toContain("1 Tj")
+    expect(text).toContain("$19.74")
+  })
+
   it("normalizes accented worker names to WinAnsi-safe ASCII", async () => {
     expect(pdfSafeText("Smoranč")).toBe("Smoranc")
     expect(pdfSafeText("Dvořák")).toBe("Dvorak")

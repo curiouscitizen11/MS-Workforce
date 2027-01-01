@@ -450,7 +450,6 @@ export async function lodgeTimesheet(input: {
   breakStart?: string
   workThrough?: string | null
   laterBreakStart?: string
-  cribTaken?: boolean | null
   lafhaDays?: number
   vehicleKm?: number
   tasks?: string | string[]

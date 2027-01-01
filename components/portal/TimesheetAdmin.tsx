@@ -41,7 +41,7 @@ export function TimesheetAdmin({
   const [choice, setChoice] = useState<0 | 30>(breakMinutes === 0 ? 0 : STANDARD_BREAK_MINUTES)
   const [breakAt, setBreakAt] = useState(breakStart || "")
   const [through, setThrough] = useState(workThrough || "")
-  const [crib, setCrib] = useState(cribTaken === false ? "no" : cribTaken === true ? "yes" : "")
+  const [crib, setCrib] = useState(cribTaken === false ? "no" : "yes")
   const [lafha, setLafha] = useState(String(lafhaDays || 0))
   const [km, setKm] = useState(String(vehicleKm || 0))
   const [error, setError] = useState("")
@@ -112,7 +112,7 @@ export function TimesheetAdmin({
                   breakMinutes: minutes,
                   breakStart: minutes === 0 ? undefined : breakAt,
                   workThrough: minutes === 0 ? through : undefined,
-                  cribTaken: crib === "yes" ? true : crib === "no" ? false : null,
+                  cribTaken: crib === "no" ? false : true,
                   lafhaDays: Number(lafha) || 0,
                   vehicleKm: Number(km) || 0,
                   note: String(data.get("note") || ""),
@@ -149,7 +149,6 @@ export function TimesheetAdmin({
         <label className="mt-2 block text-sm font-semibold" htmlFor="admin-crib">
           Crib break after 2h overtime
           <select id="admin-crib" className={fieldClass} value={crib} onChange={(event) => setCrib(event.target.value)}>
-            <option value="">Not recorded</option>
             <option value="yes">Taken</option>
             <option value="no">Missed</option>
           </select>

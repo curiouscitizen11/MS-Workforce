@@ -18,7 +18,7 @@ import {
   type Worker,
 } from "@/lib/portal/types"
 
-export const SEED_VERSION = 18
+export const SEED_VERSION = 19
 
 export const WHAT_TO_BRING =
   "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce."
@@ -523,7 +523,7 @@ export function buildSeed(now = new Date()): SeedData {
     breakMinutes: 0,
     workThrough: "voluntary",
     clientBreakRule: "none",
-    cribTaken: false,
+    cribTaken: true,
     totalHours: 10.5,
     tasks: "Carrying materials",
     incident: false,
