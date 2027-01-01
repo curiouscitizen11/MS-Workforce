@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { portalReachable } from "@/lib/portal/access"
-import { portalAdminLoginRedirect, portalHomeLoginRedirect } from "@/lib/portal/session"
+import { portalAdminLoginRedirect, portalBuilderLoginRedirect, portalHomeLoginRedirect } from "@/lib/portal/session"
 
 export function proxy(request: NextRequest) {
   if (portalReachable()) {
     const cookie = request.cookies.get("msw_portal")?.value
-    const login = portalHomeLoginRedirect(request.nextUrl.pathname, cookie) || portalAdminLoginRedirect(request.nextUrl.pathname, cookie)
+    const login =
+      portalHomeLoginRedirect(request.nextUrl.pathname, cookie) ||
+      portalAdminLoginRedirect(request.nextUrl.pathname, cookie) ||
+      portalBuilderLoginRedirect(request.nextUrl.pathname, cookie)
     if (login) {
       const url = request.nextUrl.clone()
       url.pathname = login

@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/neon-http"
 import { portalRecords } from "@/lib/portal/db/schema"
 import { normaliseTimesheet } from "@/lib/portal/pay"
-import type { Repo, Store, WorkerRepo } from "@/lib/portal/store"
+import type { BuilderRepo, Repo, Store, WorkerRepo } from "@/lib/portal/store"
 import type { Timesheet } from "@/lib/portal/types"
 
 export function createPostgresStore(databaseUrl: string): Store {
@@ -51,6 +51,20 @@ export function createPostgresStore(databaseUrl: string): Store {
     }
   }
 
+  function byBuilder<T extends { id: string; builderId: string }>(collection: string): BuilderRepo<T> {
+    const source = repo<T>(collection)
+    return {
+      ...source,
+      async forBuilder(builderId) {
+        const rows = await db
+          .select()
+          .from(portalRecords)
+          .where(and(eq(portalRecords.collection, collection), sql`${portalRecords.data}->>'builderId' = ${builderId}`))
+        return rows.map((row) => row.data as T)
+      },
+    }
+  }
+
   function timesheets(source: WorkerRepo<Timesheet>): WorkerRepo<Timesheet> {
     return {
       async all() {
@@ -88,7 +102,8 @@ export function createPostgresStore(databaseUrl: string): Store {
     reminders: repo("reminders"),
     blobs: repo("blobs"),
     builders: repo("builders"),
-    placements: repo("placements"),
+    builderAccounts: repo("builderAccounts"),
+    placements: byBuilder("placements"),
     rateCards: repo("rateCards"),
     invoiceDrafts: repo("invoiceDrafts"),
     payrollExports: repo("payrollExports"),

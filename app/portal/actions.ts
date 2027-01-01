@@ -45,6 +45,12 @@ import {
   verifyWorker,
   type Ctx,
 } from "@/lib/portal/services"
+import {
+  createBuilderLogin,
+  requestBuilderEmailOtp,
+  setBuilderLoginStatus,
+  verifyBuilderEmailOtp,
+} from "@/lib/portal/builder-auth"
 import { approveHeadshot as approveHeadshotRecord, rejectHeadshot as rejectHeadshotRecord, saveHeadshot } from "@/lib/portal/headshot"
 import { toE164 } from "@/lib/portal/phone"
 import {
@@ -55,6 +61,7 @@ import {
   readJoinDraft,
   readOtpCookie,
   readPendingWorkerId,
+  readActor,
   readSession,
   requireAdmin,
   writeEmailCookie,
@@ -178,8 +185,42 @@ export async function sendMagicLink(email: string, confirmEmail: string) {
   return requestMagicLink(await ctx(), { email, confirmEmail, origin: siteOrigin() })
 }
 
+export async function sendBuilderEmailLoginCode(email: string) {
+  const result = await requestBuilderEmailOtp(await ctx(), { email, ip: await ip() })
+  if (result.ok) {
+    const target = email.trim().toLowerCase()
+    await writeEmailCookie(target)
+    await rememberDemoOtp(target)
+  }
+  return result
+}
+
+export async function checkBuilderEmailLoginCode(email: string, code: string) {
+  await restoreDemoOtp()
+  const result = await verifyBuilderEmailOtp(await ctx(), { email, code })
+  if (!result.ok) {
+    await rememberDemoOtp(email.trim().toLowerCase())
+    return result
+  }
+  await clearOtpCookie()
+  await writeSessionCookie(result.session)
+  await clearPendingCookie()
+  refresh()
+  return { ok: true as const, next: "/portal/builder" }
+}
+
+export async function createBuilderLoginAction(input: { builderId: string; name: string; email: string }) {
+  const current = await requireAdmin()
+  return createBuilderLogin(await ctx(), current.worker.id, input)
+}
+
+export async function setBuilderLoginStatusAction(input: { accountId: string; status: "Active" | "Disabled" }) {
+  const current = await requireAdmin()
+  return setBuilderLoginStatus(await ctx(), current.worker.id, input)
+}
+
 export async function logOut() {
-  const current = await readSession()
+  const current = await readActor()
   if (current) {
     const store = await getStore()
     await store.sessions.remove(current.session.id)

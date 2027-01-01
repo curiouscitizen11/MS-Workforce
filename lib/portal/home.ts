@@ -101,8 +101,9 @@ export function photosAwaitingApproval(docs: { kind: string; headshotStatus?: st
   return docs.filter((doc) => doc.kind === "headshot" && doc.headshotStatus === "Pending" && !doc.deletedAt).length
 }
 
-export function portalHome(role: "worker" | "admin" | null) {
+export function portalHome(role: "worker" | "admin" | "builder" | null) {
   if (role === "admin") return "/portal/admin"
+  if (role === "builder") return "/portal/builder"
   if (role === "worker") return "/portal"
   return "/portal/login"
 }

@@ -177,7 +177,7 @@ async function notifyMobile(ctx: Ctx, person: { mobile: string; email?: string }
 
 const ALREADY_JOINED = "Looks like you've already joined. Log in instead."
 
-async function issueOtp(
+export async function issueOtp(
   ctx: Ctx,
   target: string,
   channel: "sms" | "email",
@@ -220,7 +220,7 @@ async function findWorkersByEmail(ctx: Ctx, email: string) {
   return (await ctx.store.workers.all()).filter((worker) => worker.email?.toLowerCase() === wanted)
 }
 
-async function consumeOtp(ctx: Ctx, mobile: string, code: string) {
+export async function consumeOtp(ctx: Ctx, mobile: string, code: string) {
   const challenges = (await ctx.store.challenges.all())
     .filter((item) => item.target === mobile && !item.consumedAt)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))

@@ -61,6 +61,8 @@ describe("portal side menu", () => {
     expect(admin).toContain("Payroll summary")
     expect(admin).toContain('href="/portal/admin/reports"')
     expect(admin).toContain("Margin and hours")
+    expect(admin).toContain('href="/portal/admin/builder-logins"')
+    expect(admin).toContain("Builder logins")
     expect(open).not.toContain('href="/portal/admin/roster"')
     expect(open).not.toContain("Roster")
     expect(open).not.toContain('href="/portal/admin/rates"')

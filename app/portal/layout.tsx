@@ -5,7 +5,7 @@ import PortalOpeningSoon from "@/components/PortalOpeningSoon"
 import { AddHomeHint } from "@/components/portal/AddHomeHint"
 import { PortalBottomNav, PortalHeaderSlot, PortalMain } from "@/components/portal/PortalChrome"
 import { portalReachable } from "@/lib/portal/access"
-import { readSession } from "@/lib/portal/session"
+import { readActor } from "@/lib/portal/session"
 import { THEME_COOKIE, themeFromCookie } from "@/lib/portal/theme"
 
 export const metadata: Metadata = {
@@ -51,14 +51,21 @@ export default async function PortalLayout({ children }: { children: React.React
       </div>
     )
   }
-  const current = await readSession()
-  const home = current?.worker.role === "admin" ? "/portal/admin" : "/portal"
+  const current = await readActor()
+  const home =
+    current?.kind === "builder" ? "/portal/builder" : current?.worker.role === "admin" ? "/portal/admin" : "/portal"
+  const chromeName = current?.kind === "builder" ? current.account.name : current?.worker.name
+  const chromeRole = current?.kind === "builder" ? "builder" : current?.worker.role
   const theme = themeFromCookie((await cookies()).get(THEME_COOKIE)?.value)
   return (
     <div className="portal-root min-h-svh" data-theme={theme}>
       <header className="portal-header">
         <div className="portal-header-inner">
-          {current ? <PortalHeaderSlot name={current.worker.name} role={current.worker.role} /> : <span className="portal-header-side" />}
+          {current && chromeName && chromeRole ? (
+            <PortalHeaderSlot name={chromeName} role={chromeRole} />
+          ) : (
+            <span className="portal-header-side" />
+          )}
           <Link href={current ? home : "/portal/login"} className="portal-wordmark flex min-h-12 flex-col justify-center">
             <span className="block text-[19px] font-semibold tracking-tight">
               MS <span className="text-teal">|</span> WORKFORCE
@@ -76,7 +83,7 @@ export default async function PortalLayout({ children }: { children: React.React
         <AddHomeHint />
         {children}
       </PortalMain>
-      {current ? <PortalBottomNav role={current.worker.role} /> : null}
+      {current?.kind === "person" ? <PortalBottomNav role={current.worker.role} /> : null}
     </div>
   )
 }

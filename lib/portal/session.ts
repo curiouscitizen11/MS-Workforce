@@ -3,7 +3,11 @@ import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { isMock, pending2faMs, sessionSecret } from "@/lib/portal/config"
 import { getStore } from "@/lib/portal/store"
-import type { OtpChallenge, Session, Worker } from "@/lib/portal/types"
+import type { Builder, BuilderAccount, OtpChallenge, Session, Worker } from "@/lib/portal/types"
+
+export type PersonActor = { kind: "person"; session: Session; worker: Worker }
+export type BuilderActor = { kind: "builder"; session: Session; account: BuilderAccount; builder: Builder }
+export type PortalActor = PersonActor | BuilderActor
 
 const COOKIE = "msw_portal"
 const PENDING = "msw_admin_pending"
@@ -99,6 +103,7 @@ export function sessionCookieValue(session: Session) {
     id: session.id,
     workerId: session.workerId,
     role: session.role,
+    builderId: session.builderId,
     expiresAt: session.expiresAt,
   })
 }
@@ -176,10 +181,13 @@ export async function readPendingWorkerId(nowMs = Date.now()) {
   return workerId
 }
 
-export async function readSession(): Promise<{ session: Session; worker: Worker } | null> {
-  const parsed = unpack<{ id: string; workerId: string; role: "worker" | "admin"; expiresAt: string }>(
-    (await cookies()).get(COOKIE)?.value,
-  )
+async function readStoredSession(parsed: {
+  id: string
+  workerId: string
+  role: Session["role"]
+  builderId?: string
+  expiresAt: string
+}): Promise<Session | null> {
   if (!parsed?.id || !parsed.workerId || !parsed.expiresAt) return null
   if (Date.parse(parsed.expiresAt) < Date.now()) return null
   const store = await getStore()
@@ -191,13 +199,54 @@ export async function readSession(): Promise<{ session: Session; worker: Worker 
     id: parsed.id,
     workerId: parsed.workerId,
     role: parsed.role,
+    builderId: parsed.builderId,
     createdAt: parsed.expiresAt,
     expiresAt: parsed.expiresAt,
   }
   if (session.workerId !== parsed.workerId) return null
+  return session
+}
+
+export async function readActor(): Promise<PortalActor | null> {
+  const parsed = unpack<{
+    id: string
+    workerId: string
+    role: Session["role"]
+    builderId?: string
+    expiresAt: string
+  }>((await cookies()).get(COOKIE)?.value)
+  if (!parsed) return null
+  const session = await readStoredSession(parsed)
+  if (!session) return null
+  const store = await getStore()
+  if (session.role === "builder" || parsed.role === "builder") {
+    const account = await store.builderAccounts.get(session.workerId)
+    if (!account || account.status !== "Active") return null
+    const builder = await store.builders.get(account.builderId)
+    if (!builder) return null
+    if (session.builderId && session.builderId !== account.builderId) return null
+    return {
+      kind: "builder",
+      session: { ...session, role: "builder", builderId: account.builderId },
+      account,
+      builder,
+    }
+  }
   const worker = await store.workers.get(session.workerId)
   if (!worker || worker.status === "Inactive" || worker.role !== session.role) return null
-  return { session: { ...session, role: worker.role }, worker }
+  return { kind: "person", session: { ...session, role: worker.role }, worker }
+}
+
+export async function readSession(): Promise<{ session: Session; worker: Worker } | null> {
+  const actor = await readActor()
+  if (!actor || actor.kind !== "person") return null
+  return { session: actor.session, worker: actor.worker }
+}
+
+export async function readBuilderSession(): Promise<BuilderActor | null> {
+  const actor = await readActor()
+  if (!actor || actor.kind !== "builder") return null
+  return actor
 }
 
 /**
@@ -223,19 +272,42 @@ export function portalAdminLoginRedirect(pathname: string, sessionCookie: string
   return "/portal/login"
 }
 
+/**
+ * Signed-out visits to the builder home. Page-level requireBuilder still
+ * runs for anyone who has a current-looking cookie.
+ */
+export function portalBuilderLoginRedirect(
+  pathname: string,
+  sessionCookie: string | undefined,
+  now = Date.now(),
+): "/portal/builder/login" | null {
+  if (pathname === "/portal/builder/login" || pathname === "/portal/builder/login/") return null
+  if (pathname !== "/portal/builder" && pathname !== "/portal/builder/" && !pathname.startsWith("/portal/builder/")) return null
+  if (sessionCookieLooksCurrent(sessionCookie, now)) return null
+  return "/portal/builder/login"
+}
+
 function sessionCookieLooksCurrent(sessionCookie: string | undefined, now: number) {
   const parsed = unpack<{ id: string; workerId: string; expiresAt: string }>(sessionCookie)
   return Boolean(parsed?.id && parsed.workerId && parsed.expiresAt && Date.parse(parsed.expiresAt) >= now)
 }
 
 export async function requireUser() {
-  const current = await readSession()
-  if (!current) redirect("/portal/login")
-  return current
+  const actor = await readActor()
+  if (!actor) redirect("/portal/login")
+  if (actor.kind === "builder") redirect("/portal/builder")
+  return { session: actor.session, worker: actor.worker }
 }
 
 export async function requireAdmin() {
   const current = await requireUser()
   if (current.worker.role !== "admin") redirect("/portal")
   return current
+}
+
+export async function requireBuilder() {
+  const actor = await readActor()
+  if (!actor) redirect("/portal/builder/login")
+  if (actor.kind !== "builder") redirect(actor.worker.role === "admin" ? "/portal/admin" : "/portal")
+  return actor
 }

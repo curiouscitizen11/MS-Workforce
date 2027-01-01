@@ -4,6 +4,7 @@ import { payWeek, weekContaining } from "@/lib/portal/pay"
 import {
   blankTickets,
   type Builder,
+  type BuilderAccount,
   type InvoiceDraft,
   type PayrollExport,
   type Offer,
@@ -15,7 +16,7 @@ import {
   type Worker,
 } from "@/lib/portal/types"
 
-export const SEED_VERSION = 15
+export const SEED_VERSION = 16
 
 export const WHAT_TO_BRING =
   "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce."
@@ -43,6 +44,7 @@ export type SeedData = {
   records: []
   reminders: []
   builders: Builder[]
+  builderAccounts: BuilderAccount[]
   placements: Placement[]
   rateCards: RateCard[]
   invoiceDrafts: InvoiceDraft[]
@@ -535,17 +537,50 @@ export function buildSeed(now = new Date()): SeedData {
   jordan.visaConditions = "Max 6 months with one employer"
   offers.push(...rosterDemoOffers(today, later, nowIso))
 
-  const builders: Builder[] = [{ id: "builder-example", name: "Example Build Co", notes: "Demo builder only." }]
+  const builders: Builder[] = [
+    { id: "builder-example", name: "Example Build Co", notes: "Demo builder only." },
+    { id: "builder-harbour", name: "Harbour Homes", notes: "Second demo builder for isolation checks." },
+  ]
+  const builderAccounts: BuilderAccount[] = [
+    {
+      id: "ba-alex-example",
+      builderId: "builder-example",
+      name: "Alex Chen",
+      email: "alex.chen@example.com",
+      status: "Active",
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      createdBy: "w-mav",
+    },
+    {
+      id: "ba-jordan-harbour",
+      builderId: "builder-harbour",
+      name: "Jordan Hale",
+      email: "jordan.hale@example.com",
+      status: "Active",
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      createdBy: "w-mav",
+    },
+  ]
   const placementRefs = Array.from(new Set(offers.map((offer) => offer.placementRef)))
+  const harbourRefs = new Set(["P-2026-031"])
+  const endedRefs = new Set(["P-2026-022"])
   const placements: Placement[] = placementRefs.map((placementRef) => {
     const offer = offers.find((row) => row.placementRef === placementRef)
+    const workerIds = Array.from(new Set(offers.filter((row) => row.placementRef === placementRef).map((row) => row.workerId)))
+    const ended = endedRefs.has(placementRef)
     return {
       id: "place-" + placementRef.toLowerCase(),
       placementRef,
-      builderId: "builder-example",
+      builderId: harbourRefs.has(placementRef) ? "builder-harbour" : "builder-example",
       role: offer?.roleName || "Labourer",
       siteName: offer?.siteName,
       suburb: offer?.suburb,
+      workerIds,
+      startDate: ended ? addDays(today, -20) : addDays(today, -10),
+      endDate: ended ? addDays(today, -2) : undefined,
+      status: ended ? "Ended" : "Active",
       rateToWorkerText: offer?.rateToWorker,
       rateToClientText: "See rate card",
     }
@@ -631,6 +666,7 @@ export function buildSeed(now = new Date()): SeedData {
     records: [],
     reminders: [],
     builders,
+    builderAccounts,
     placements,
     rateCards,
     invoiceDrafts: [],

@@ -49,6 +49,7 @@ export const OTP_IP_MAX = 20
 export const OTP_IP_WINDOW_MS = 60 * 60 * 1000
 export const WORKER_SESSION_MS = 30 * 24 * 60 * 60 * 1000
 export const ADMIN_SESSION_MS = 12 * 60 * 60 * 1000
+export const BUILDER_SESSION_MS = 12 * 60 * 60 * 1000
 export const MAGIC_TTL_MS = 30 * 60 * 1000
 export const PENDING_2FA_MS = 5 * 60 * 1000
 

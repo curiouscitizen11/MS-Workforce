@@ -24,6 +24,8 @@ Demo logins are on the login screen. Use the email. The screen shows the demo co
 
 - **Sam Lee**, `sam.lee@example.com` — a ready worker with an open shift offer and a signed timesheet.
 - **Marek**, `hello@msworkforce.au` — admin. After the email code, the screen shows a second demo authenticator code.
+- **Alex Chen**, `alex.chen@example.com` — builder contact for Example Build Co. Open `/portal/builder/login`.
+- **Jordan Hale**, `jordan.hale@example.com` — builder contact for Harbour Homes. Open `/portal/builder/login`.
 
 Other demo people:
 
@@ -215,7 +217,11 @@ There is no availability calendar. A worker accepts or declines. The street addr
 
 ## Timesheets
 
-The worker types start, finish and break. No GPS. They hand the phone to the supervisor, who signs on the screen. That signature is the approval. There is no builder login and no separate approval link. Signing does not send an email. An incident on the timesheet does email you. On Thursday morning the site contact gets an email of the signed hours for the week that ended the day before.
+The worker types start, finish and break. No GPS. They hand the phone to the supervisor, who signs on the screen. That signature is the approval. Builder logins can see their own active placements. They cannot sign timesheets from the builder home yet. Signing does not send an email. An incident on the timesheet does email you. On Thursday morning the site contact gets an email of the signed hours for the week that ended the day before.
+
+## Builder logins
+
+Admin → Builder logins creates a login for one builder contact, linked to one builder record. The contact signs in at `/portal/builder/login` with a 6-digit email code, the same way workers do. A builder can only see that builder's active placements: worker first name and last initial, role, site, start date and status. Rates and worker private details stay hidden. Turn a login off from the same admin page.
 
 ## Going live
 
