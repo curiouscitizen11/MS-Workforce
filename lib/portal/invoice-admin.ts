@@ -2,7 +2,7 @@ import { formatAuDate } from "@/lib/portal/dates"
 import { newId } from "@/lib/portal/id"
 import {
   billedHours,
-  buildInvoiceLine,
+  buildInvoiceLines,
   builderForPlacement,
   builderReplyFromSheets,
   dueDateForInvoice,
@@ -100,9 +100,10 @@ export async function createDraftInvoices(
     for (const sheet of group.sheets.sort((left, right) => left.workDate.localeCompare(right.workDate) || left.workerName.localeCompare(right.workerName))) {
       const input = invoiceLineInputFromSheet(sheet, roleForSheet(sheet, placements, offers))
       if ("error" in input) return fail(input.error)
-      const line = buildInvoiceLine(input)
-      if ("error" in line) return fail(line.error)
-      lines.push(line)
+      const builder = builders.find((row) => row.id === group.builderId)
+      const built = buildInvoiceLines({ ...input, billFares: Boolean(builder?.billFares), faresDay: 1 })
+      if ("error" in built) return fail(built.error)
+      lines.push(...built)
     }
     const totals = invoiceTotals(lines)
     const draft: InvoiceDraft = {

@@ -5,6 +5,7 @@ import {
   hoursLabel,
   resolveInvoiceCharge,
 } from "@/lib/portal/invoices"
+import { splitFromSheet } from "@/lib/portal/pay-split"
 import { weekContaining } from "@/lib/portal/pay"
 import {
   assignFaresDays,
@@ -56,6 +57,12 @@ export type MarginLine = {
   provisional: boolean
   penaltyNote: string
   minimumNote: string | null
+  ordinaryHours?: number
+  overtimeHours?: number
+  penaltyHours?: number
+  mealAllowance?: number
+  lafhaAmount?: number
+  vehicleAmount?: number
 }
 
 export type MarginTotals = {
@@ -186,13 +193,26 @@ export function buildMarginLine(
   const hoursWorked = roundHalfUpCents(sheet.totalHours)
   const hoursPaid = paidHours(hoursWorked)
   const hoursBilled = billedHours(hoursWorked)
-  const wages = roundHalfUpCents(hoursPaid * sheet.rateSnapshot.payRateUsed)
+  const split = splitFromSheet(sheet, faresDay)
+  if ("error" in split) return split
+  const wages = split.wages
   const fares = faresForSnapshot(sheet.rateSnapshot, faresDay)
+  const allowances = roundHalfUpCents(split.mealAllowance + split.lafhaAmount + split.vehicleAmount)
   const superCheck = superCheckAmount(wages, fares, superPercentOf(sheet.rateSnapshot))
   const workersComp = workersCompAmount(wages, fares, superCheck, workersCompPercentOf(sheet.rateSnapshot))
-  const workerCost = roundHalfUpCents(wages + fares + superCheck + workersComp)
+  const workerCost = roundHalfUpCents(wages + fares + allowances + superCheck + workersComp)
   const charge = resolveInvoiceCharge(sheet.workDate, hoursBilled, sheet.rateSnapshot)
-  const chargeExGst = roundHalfUpCents(hoursBilled * charge.unitAmount)
+  const ordinaryCharge = split.weekendOrHoliday ? charge.unitAmount : split.ordinaryChargeRate
+  const chargeExGst = roundHalfUpCents(
+    split.ordinaryHours * ordinaryCharge +
+      split.overtimeFirstHours * split.otFirstChargeRate +
+      split.overtimeAfterHours * split.otAfterChargeRate +
+      split.penaltyHours * split.penaltyChargeRate +
+      split.cribExtraHours * split.ordinaryChargeRate +
+      split.mealAllowance +
+      split.lafhaAmount +
+      split.vehicleAmount,
+  )
   const gst = roundHalfUpCents(chargeExGst * GST_RATE)
   const chargeInclGst = roundHalfUpCents(chargeExGst + gst)
   const margin = roundHalfUpCents(chargeExGst - workerCost)
@@ -200,6 +220,11 @@ export function buildMarginLine(
   const billedNote = hoursLabel(hoursWorked, hoursBilled)
   if (billedNote && !flags.includes(billedNote)) flags.push(billedNote)
   if (charge.provisional) flags.push("Provisional ordinary charge rate")
+  if (split.overtimeHours > 0) flags.push("Overtime " + split.overtimeHours.toFixed(1) + " hrs")
+  if (split.penaltyHours > 0) flags.push("Meal-break penalty " + split.penaltyHours.toFixed(1) + " hrs")
+  if (split.mealAllowance > 0) flags.push("Meal allowance $" + split.mealAllowance.toFixed(2))
+  if (split.lafhaAmount > 0) flags.push("Living away $" + split.lafhaAmount.toFixed(2))
+  if (split.vehicleAmount > 0) flags.push("Own vehicle $" + split.vehicleAmount.toFixed(2))
   return {
     timesheetId: sheet.id,
     workerId: sheet.workerId,
@@ -225,6 +250,12 @@ export function buildMarginLine(
     provisional: charge.provisional || needsPenaltyNote(sheet.workDate, hoursWorked, hoursPaid),
     penaltyNote: needsPenaltyNote(sheet.workDate, hoursWorked, hoursPaid) ? PENALTY_NOTE : "",
     minimumNote: payHoursLabel(hoursWorked, hoursPaid),
+    ordinaryHours: split.ordinaryHours,
+    overtimeHours: split.overtimeHours,
+    penaltyHours: split.penaltyHours,
+    mealAllowance: split.mealAllowance,
+    lafhaAmount: split.lafhaAmount,
+    vehicleAmount: split.vehicleAmount,
   }
 }
 

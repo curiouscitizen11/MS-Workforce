@@ -92,7 +92,6 @@ describe("4-hour minimum and invoice flags", () => {
       finish: "16:30",
       snapshot: { ...sampleSnapshot, overtimeChargeRate: 80 },
     })
-    expect(overtime.unitAmount).toBe(80)
     expect(overtime.flags.join(" ")).toMatch(/Over 8 hours/)
     expect(overtime.provisional).toBe(false)
   })

@@ -16,7 +16,7 @@ import {
   type Worker,
 } from "@/lib/portal/types"
 
-export const SEED_VERSION = 16
+export const SEED_VERSION = 17
 
 export const WHAT_TO_BRING =
   "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce."
@@ -498,6 +498,75 @@ export function buildSeed(now = new Date()): SeedData {
     },
   ]
 
+  const otDay = yesterday
+  const otWeek = weekContaining(otDay)
+  timesheets.push({
+    id: "ts-priya-ot",
+    workerId: "w-priya",
+    offerId: "offer-priya-week-0",
+    placementRef: "P-2026-030",
+    workDate: otDay,
+    start: "07:00",
+    finish: "17:30",
+    breakMinutes: 0,
+    workThrough: "voluntary",
+    clientBreakRule: "none",
+    cribTaken: false,
+    totalHours: 10.5,
+    tasks: "Carrying materials",
+    incident: false,
+    status: "Approved",
+    supervisorName: "Nina Brooks",
+    supervisorRole: "Site supervisor",
+    signaturePng: DEMO_SIGNATURE,
+    approvedAt: nowIso,
+    payWeek: otWeek.label,
+    payDay: otWeek.payDay,
+    afterCutoff: false,
+    source: "Portal",
+    workerName: "Priya Shah",
+    siteName: "Parramatta blockwork",
+    suburb: "Parramatta",
+    rateSnapshot: {
+      payRateUsed: 32,
+      chargeRateUsed: 52,
+      faresApplicable: true,
+      rateSource: "role-worker",
+      snapshotAt: nowIso,
+      rateCardId: "rate-role-trade",
+      dailyFares: 20,
+      superPercent: 12,
+      workersCompPercent: 3.224,
+    },
+  })
+  timesheets.push({
+    id: "ts-jordan-week",
+    workerId: "w-jordan",
+    offerId: "offer-jordan-week",
+    placementRef: "P-2026-031",
+    workDate: seedMonday(today),
+    start: "07:00",
+    finish: "15:30",
+    breakMinutes: 30,
+    breakStart: "12:00",
+    clientBreakRule: "auto30at8",
+    totalHours: 8,
+    tasks: "Carrying materials",
+    incident: false,
+    status: "Submitted",
+    supervisorName: "Chris Hale",
+    supervisorRole: "Site supervisor",
+    signaturePng: DEMO_SIGNATURE,
+    workerConfirmedAt: nowIso,
+    payWeek: weekContaining(seedMonday(today)).label,
+    payDay: weekContaining(seedMonday(today)).payDay,
+    afterCutoff: false,
+    source: "Portal",
+    workerName: "Jordan Blake",
+    siteName: "Artarmon slab",
+    suburb: "Artarmon",
+  })
+
   const frontPng = demoCardPng("front").toString("base64")
   const backPng = demoCardPng("back").toString("base64")
   const checkedAt = addDays(today, -2) + "T00:00:00.000Z"
@@ -538,8 +607,8 @@ export function buildSeed(now = new Date()): SeedData {
   offers.push(...rosterDemoOffers(today, later, nowIso))
 
   const builders: Builder[] = [
-    { id: "builder-example", name: "Example Build Co", notes: "Demo builder only." },
-    { id: "builder-harbour", name: "Harbour Homes", notes: "Second demo builder for isolation checks." },
+    { id: "builder-example", name: "Example Build Co", notes: "Demo builder only.", breakRule: "none" },
+    { id: "builder-harbour", name: "Harbour Homes", notes: "Second demo builder for isolation checks.", breakRule: "auto30at8" },
   ]
   const builderAccounts: BuilderAccount[] = [
     {

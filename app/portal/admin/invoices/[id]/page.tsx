@@ -55,7 +55,7 @@ export default async function AdminInvoiceDetailPage({ params }: { params: Promi
       </dl>
       <ul className="space-y-2">
         {draft.lines.map((line) => (
-          <li key={line.timesheetId} className="rounded-2xl bg-white px-3 py-3 text-sm">
+          <li key={line.lineId || line.timesheetId + (line.kind || "")} className="rounded-2xl bg-white px-3 py-3 text-sm">
             <p className="font-semibold">
               {line.workerName} · {formatAuDate(line.workDate)}
             </p>
