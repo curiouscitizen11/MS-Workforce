@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from "pdf-lib"
-import { invoiceIsIssuedLike } from "@/lib/portal/builder-invoices"
+import { invoiceIsIssuedLike, plannedDueFromMonday } from "@/lib/portal/builder-invoices"
 import { companyAbn, companyPaymentLines, taxInvoiceDetailsLabel, taxInvoiceDetailsReady } from "@/lib/portal/company"
 import { formatBillHours, formatMoney, formatXeroDate, hoursLabel } from "@/lib/portal/invoices"
 import type { InvoiceDraft, InvoiceLine } from "@/lib/portal/types"
@@ -84,6 +84,14 @@ function flagNotes(line: InvoiceLine): string {
   const billedNote = hoursLabel(line.hoursWorked, line.hoursBilled)
   if (billedNote?.includes("4-hr minimum")) notes.push("4-hr minimum")
   if (billedNote?.includes("30-min increment")) notes.push("30-min increment")
+  if (line.kind === "overtime-first") notes.push("Overtime first 2 hours")
+  if (line.kind === "overtime-after") notes.push("Overtime after 2 hours")
+  if (line.kind === "meal-penalty") notes.push("Host-required meal-break penalty")
+  if (line.kind === "meal-allowance") notes.push("Meal allowance")
+  if (line.kind === "crib") notes.push("Missed crib break")
+  if (line.kind === "fares") notes.push("Fares")
+  if (line.kind === "lafha") notes.push("Living away from home")
+  if (line.kind === "vehicle") notes.push("Own vehicle")
   for (const flag of line.flags) {
     const lower = flag.toLowerCase()
     if (
@@ -207,7 +215,7 @@ export async function buildInvoicePdf(draft: InvoiceDraft, _options?: { abn?: st
     page.drawText(pdfSafe(text), { x, y, size, font, color })
   }
 
-  write(issued ? "Tax invoice" : "DRAFT - not a tax invoice", 14, fonts.bold)
+  write(issued ? (taxInvoiceDetailsReady() ? "Tax invoice" : "Invoice") : "DRAFT - not a tax invoice", 14, fonts.bold)
   y -= 20
   if (!taxInvoiceDetailsReady()) {
     write("Tax invoice details pending registration", 10, fonts.regular, MUTED)
@@ -221,7 +229,11 @@ export async function buildInvoicePdf(draft: InvoiceDraft, _options?: { abn?: st
   y -= 14
   write((issued ? "Issue date: " : "Draft date: ") + formatXeroDate(issued && draft.issueDate ? draft.issueDate : draft.invoiceDate), 10, fonts.regular)
   y -= 14
-  write("Due date: " + formatXeroDate(draft.dueDate) + "  (14-day terms)", 10, fonts.regular)
+  write(
+    "Due date: " + formatXeroDate(issued ? draft.dueDate : plannedDueFromMonday(draft.payWeekEnd)) + "  (14-day terms from the Monday send)",
+    10,
+    fonts.regular,
+  )
   y -= 22
 
   const cols = [

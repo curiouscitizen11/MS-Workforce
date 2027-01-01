@@ -30,10 +30,11 @@ test.describe("builder A invoices", () => {
   test("builder A can query hours on a draft invoice line", async ({ page }) => {
     await page.goto("/portal/builder/invoices/inv-example-ot")
     await page.getByRole("button", { name: "Query hours" }).first().click()
-    await page.getByLabel("Short note").fill("Please check the overtime hours on this line")
+    const note = "Please check the overtime hours on this line " + Date.now()
+    await page.getByLabel("Short note").fill(note)
     await page.getByRole("button", { name: "Send query" }).click()
     await expect(page.getByTestId("builder-invoice-queries")).toBeVisible()
-    await expect(page.getByText("Please check the overtime hours on this line")).toBeVisible()
+    await expect(page.getByText(note)).toBeVisible()
   })
 })
 

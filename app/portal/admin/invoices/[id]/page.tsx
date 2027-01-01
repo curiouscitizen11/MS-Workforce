@@ -3,7 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { AdminInvoiceIssueForm } from "@/components/portal/AdminInvoiceIssueForm"
 import { DemoBanner, Heading } from "@/components/portal/ui"
-import { builderInvoiceStatus, invoiceIsIssuedLike } from "@/lib/portal/builder-invoices"
+import { builderInvoiceStatus, invoiceIsIssuedLike, plannedDueFromMonday } from "@/lib/portal/builder-invoices"
 import { isMock } from "@/lib/portal/config"
 import { formatAuDate, formatSydneyDateTime, sydneyToday } from "@/lib/portal/dates"
 import { formatHours } from "@/lib/portal/hours"
@@ -54,7 +54,9 @@ export default async function AdminInvoiceDetailPage({ params }: { params: Promi
         </div>
         <div>
           <dt className="text-navy/70">Due date</dt>
-          <dd className="font-semibold">{formatAuDate(draft.dueDate)} (14 days)</dd>
+          <dd className="font-semibold">
+            {issued ? formatAuDate(draft.dueDate) + " (14 days)" : formatAuDate(plannedDueFromMonday(draft.payWeekEnd)) + " (14 days from Monday send)"}
+          </dd>
         </div>
         {draft.paidOn ? (
           <div>

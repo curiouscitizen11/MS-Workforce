@@ -28,7 +28,7 @@ export default async function BuilderInvoicesPage() {
       <Heading
         kicker="Builder"
         title="Invoices"
-        text="Weekly invoices for your company only. Drafts stay open for a hours query until the Monday send from Xero."
+        text="Weekly invoices for your company only. Drafts stay open for an hours query until the Monday send from Xero."
       />
       {invoices.length ? (
         <ul className="space-y-3" data-testid="builder-invoices">
