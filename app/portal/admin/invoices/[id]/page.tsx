@@ -58,12 +58,15 @@ export default async function AdminInvoiceDetailPage({ params }: { params: Promi
           <li key={line.lineId || line.timesheetId + (line.kind || "")} className="rounded-2xl bg-white px-3 py-3 text-sm">
             <p className="font-semibold">
               {line.workerName} · {formatAuDate(line.workDate)}
+              {line.kind && line.kind !== "ordinary" ? " · " + line.description.split(", ").slice(-1)[0] : ""}
             </p>
             <p className="text-navy/80">
-              {line.start}–{line.finish} · {formatHours(line.hoursWorked)} hrs worked
-              {line.hoursBilled !== line.hoursWorked
-                ? " → " + formatHours(line.hoursBilled) + " hrs billed" + (line.minimumApplied ? " (4-hr minimum)" : " (30-min increment)")
-                : " · " + formatHours(line.hoursBilled) + " hrs billed"}
+              {line.kind === "meal-allowance" || line.kind === "fares" || line.kind === "lafha" || line.kind === "vehicle"
+                ? line.description
+                : line.start + "–" + line.finish + " · " + formatHours(line.hoursWorked) + " hrs worked" +
+                  (line.hoursBilled !== line.hoursWorked
+                    ? " → " + formatHours(line.hoursBilled) + " hrs billed" + (line.minimumApplied ? " (4-hr minimum)" : " (30-min increment)")
+                    : " · " + formatHours(line.hoursBilled) + " hrs billed")}
             </p>
             <p className="font-semibold">
               {formatMoney(line.unitAmount)} × {formatHours(line.hoursBilled)} = {formatMoney(line.lineAmount)} ex GST

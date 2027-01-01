@@ -60,7 +60,7 @@ export function ClientSettingsAdmin({ builders }: { builders: ClientRow[] }) {
               <input type="checkbox" name="billFares" defaultChecked={builder.billFares} />
               Bill daily fares as a separate invoice line
             </label>
-            <button className="pill pill-teal w-full" disabled={pending}>
+            <button className="pill pill-line-dark w-full" disabled={pending}>
               {pending ? "Saving…" : "Save client settings"}
             </button>
           </form>

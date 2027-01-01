@@ -1,6 +1,8 @@
 import { demoCardPng } from "@/lib/portal/demo-card"
 import { addDays, addMonths, sydneyToday } from "@/lib/portal/dates"
 import { payWeek, weekContaining } from "@/lib/portal/pay"
+import { isNswPublicHoliday } from "@/lib/portal/public-holidays"
+import { weekdayIndex } from "@/lib/portal/rate-cards"
 import {
   blankTickets,
   type Builder,
@@ -16,7 +18,7 @@ import {
   type Worker,
 } from "@/lib/portal/types"
 
-export const SEED_VERSION = 17
+export const SEED_VERSION = 18
 
 export const WHAT_TO_BRING =
   "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce."
@@ -62,6 +64,16 @@ function baseWorker(partial: Pick<Worker, "id" | "name" | "mobile" | "status"> &
     updatedAt: nowIso,
     ...partial,
   }
+}
+
+function lastOrdinaryWeekday(today: string): string {
+  let day = addDays(today, -1)
+  for (let i = 0; i < 14; i += 1) {
+    const weekday = weekdayIndex(day)
+    if (weekday >= 1 && weekday <= 5 && !isNswPublicHoliday(day)) return day
+    day = addDays(day, -1)
+  }
+  return addDays(today, -1)
 }
 
 function seedMonday(isoDate: string): string {
@@ -498,7 +510,7 @@ export function buildSeed(now = new Date()): SeedData {
     },
   ]
 
-  const otDay = yesterday
+  const otDay = lastOrdinaryWeekday(today)
   const otWeek = weekContaining(otDay)
   timesheets.push({
     id: "ts-priya-ot",
