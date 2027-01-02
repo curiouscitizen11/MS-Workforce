@@ -1,5 +1,12 @@
 import { demoCardPng } from "@/lib/portal/demo-card"
 import { addDays, addMonths, sydneyToday } from "@/lib/portal/dates"
+import {
+  buildInvoiceLines,
+  dueDateForInvoice,
+  invoiceDateForPayWeek,
+  invoiceLineInputFromSheet,
+  invoiceTotals,
+} from "@/lib/portal/invoices"
 import { payWeek, weekContaining } from "@/lib/portal/pay"
 import { isNswPublicHoliday } from "@/lib/portal/public-holidays"
 import { weekdayIndex } from "@/lib/portal/rate-cards"
@@ -8,6 +15,7 @@ import {
   type Builder,
   type BuilderAccount,
   type InvoiceDraft,
+  type InvoiceQuery,
   type PayrollExport,
   type Offer,
   type Placement,
@@ -18,7 +26,7 @@ import {
   type Worker,
 } from "@/lib/portal/types"
 
-export const SEED_VERSION = 19
+export const SEED_VERSION = 20
 
 export const WHAT_TO_BRING =
   "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce."
@@ -50,6 +58,7 @@ export type SeedData = {
   placements: Placement[]
   rateCards: RateCard[]
   invoiceDrafts: InvoiceDraft[]
+  invoiceQueries: InvoiceQuery[]
   payrollExports: PayrollExport[]
 }
 
@@ -666,6 +675,82 @@ export function buildSeed(now = new Date()): SeedData {
       rateToClientText: "See rate card",
     }
   })
+  const invoiceDrafts: InvoiceDraft[] = []
+  const priyaOt = timesheets.find((row) => row.id === "ts-priya-ot")
+  if (priyaOt?.rateSnapshot) {
+    const input = invoiceLineInputFromSheet(priyaOt, "Trade assistant")
+    if (!("error" in input)) {
+      const lines = buildInvoiceLines(input)
+      if (!("error" in lines)) {
+        const invoiceDate = invoiceDateForPayWeek(otWeek.end)
+        const totals = invoiceTotals(lines)
+        invoiceDrafts.push({
+          id: "inv-example-ot",
+          draftNumber: "DRAFT-" + invoiceDate.replace(/-/g, "") + "-001",
+          builderId: "builder-example",
+          builderName: "Example Build Co",
+          payWeek: otWeek.label,
+          payWeekStart: otWeek.start,
+          payWeekEnd: otWeek.end,
+          invoiceDate,
+          dueDate: dueDateForInvoice(invoiceDate),
+          lines,
+          subtotal: totals.subtotal,
+          gst: totals.gst,
+          total: totals.total,
+          builderReplyStatus: "pending",
+          status: "draft",
+          createdAt: nowIso,
+          createdBy: "w-mav",
+          createdByName: "Marek",
+        })
+        priyaOt.invoiceDraftId = "inv-example-ot"
+      }
+    }
+  }
+  const harbourInvoiceDate = invoiceDateForPayWeek(weekContaining(seedMonday(today)).end)
+  invoiceDrafts.push({
+    id: "inv-harbour-week",
+    draftNumber: "DRAFT-" + harbourInvoiceDate.replace(/-/g, "") + "-901",
+    builderId: "builder-harbour",
+    builderName: "Harbour Homes",
+    payWeek: weekContaining(seedMonday(today)).label,
+    payWeekStart: weekContaining(seedMonday(today)).start,
+    payWeekEnd: weekContaining(seedMonday(today)).end,
+    invoiceDate: harbourInvoiceDate,
+    dueDate: dueDateForInvoice(harbourInvoiceDate),
+    lines: [
+      {
+        lineId: "ts-jordan-week:ordinary",
+        kind: "ordinary",
+        timesheetId: "ts-jordan-week",
+        workerId: "w-jordan",
+        workerName: "Jordan Blake",
+        role: "Labourer",
+        placementRef: "P-2026-031",
+        workDate: seedMonday(today),
+        start: "07:00",
+        finish: "15:30",
+        hoursWorked: 8,
+        hoursBilled: 8,
+        unitAmount: 50,
+        lineAmount: 400,
+        flags: [],
+        provisional: false,
+        minimumApplied: false,
+        description: "Jordan Blake, Labourer, " + seedMonday(today) + ", 07:00–15:30",
+      },
+    ],
+    subtotal: 400,
+    gst: 40,
+    total: 440,
+    builderReplyStatus: "pending",
+    status: "draft",
+    createdAt: nowIso,
+    createdBy: "w-mav",
+    createdByName: "Marek",
+  })
+
   const rateCards: RateCard[] = [
     {
       id: "rate-role-labourer",
@@ -750,7 +835,8 @@ export function buildSeed(now = new Date()): SeedData {
     builderAccounts,
     placements,
     rateCards,
-    invoiceDrafts: [],
+    invoiceDrafts,
+    invoiceQueries: [],
     payrollExports: [],
   }
 }

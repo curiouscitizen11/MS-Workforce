@@ -626,8 +626,28 @@ export type PortalDocument = {
   rejectedAt?: string
 }
 
-export const INVOICE_DRAFT_STATUSES = ["draft", "checked", "exported", "entered-in-xero", "void"] as const
+export const INVOICE_DRAFT_STATUSES = ["draft", "checked", "exported", "entered-in-xero", "issued", "paid", "void"] as const
 export type InvoiceDraftStatus = (typeof INVOICE_DRAFT_STATUSES)[number]
+
+export const INVOICE_QUERY_STATUSES = ["open", "resolved"] as const
+export type InvoiceQueryStatus = (typeof INVOICE_QUERY_STATUSES)[number]
+
+/** A builder hours query during the draft window. Portal only. No email is sent. */
+export type InvoiceQuery = {
+  id: string
+  invoiceId: string
+  builderId: string
+  timesheetId?: string
+  lineId?: string
+  note: string
+  status: InvoiceQueryStatus
+  createdAt: string
+  createdBy: string
+  createdByName: string
+  resolvedAt?: string
+  resolvedBy?: string
+  resolvedByName?: string
+}
 
 export const BUILDER_REPLY_STATUSES = ["pending", "confirmed", "disputed"] as const
 export type BuilderReplyStatus = (typeof BUILDER_REPLY_STATUSES)[number]
@@ -692,6 +712,21 @@ export type InvoiceDraft = {
   voidReason?: string
   exportedAt?: string
   xeroInvoiceNumber?: string
+  /** Date the final invoice was sent from Xero. Portal mirrors this. */
+  issueDate?: string
+  issuedAt?: string
+  issuedBy?: string
+  issuedByName?: string
+  paidAt?: string
+  paidOn?: string
+  paidBy?: string
+  paidByName?: string
+  /** Issued invoices stay locked until admin unlocks with a reason. */
+  locked?: boolean
+  unlockedAt?: string
+  unlockedBy?: string
+  unlockedByName?: string
+  unlockReason?: string
 }
 
 export const PAYROLL_EXPORT_STATUSES = ["active", "void"] as const

@@ -18,6 +18,7 @@ const workerItems: Item[] = [
 const builderItems: Item[] = [
   { href: "/portal/builder", label: "Home", icon: "home" },
   { href: "/portal/builder/timesheets", label: "Signed timesheets", icon: "hours" },
+  { href: "/portal/builder/invoices", label: "Invoices", icon: "rates" },
 ]
 
 const adminItems: Item[] = [
