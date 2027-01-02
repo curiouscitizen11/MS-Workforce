@@ -48,7 +48,7 @@ export default async function BuilderTimesheetDetailPage({ params }: { params: P
         )}
       </section>
       {invoice && invoiceDraftWindowOpen(invoice) ? (
-        <BuilderInvoiceQueryForm invoiceId={invoice.id} timesheetId={sheet.id} label="Query hours on this timesheet" />
+        <BuilderInvoiceQueryForm invoiceId={invoice.id} timesheetId={sheet.id} label="What doesn't look right?" />
       ) : null}
       <p className="text-sm">
         <Link href="/portal/builder/timesheets" className="inline-flex min-h-11 items-center font-semibold text-teal-600 underline">

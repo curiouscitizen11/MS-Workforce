@@ -86,7 +86,7 @@ export function builderInvoiceStatus(draft: InvoiceDraft, today: string): Builde
 }
 
 export function builderInvoiceStatusLabel(status: BuilderInvoiceStatus): string {
-  if (status === "Draft") return "Draft (query window open)"
+  if (status === "Draft") return "Draft (hours check open)"
   return status
 }
 

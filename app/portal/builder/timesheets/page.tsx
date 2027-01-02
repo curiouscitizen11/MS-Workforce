@@ -50,7 +50,8 @@ export default async function BuilderTimesheetsPage({
       <form className="space-y-3" method="get" action="/portal/builder/timesheets">
         <label className="block text-sm font-semibold" htmlFor="builder-week">
           Pay week
-          <input id="builder-week" name="week" className="portal-field mt-2 w-full px-3" defaultValue={week} />
+          <input id="builder-week" name="week" className="portal-field mt-2 w-full px-3" defaultValue={week} placeholder="2026-12-31 to 2027-01-06" />
+          <span className="mt-1 block text-xs font-normal text-navy/70">Thursday to Wednesday. Leave blank for all weeks.</span>
         </label>
         <label className="block text-sm font-semibold" htmlFor="builder-site">
           Site
@@ -76,7 +77,7 @@ export default async function BuilderTimesheetsPage({
                 </p>
                 <p className="text-sm">
                   {row.start}–{row.finish} · {row.hours} hrs
-                  {row.overtimeHours !== "0.0" ? " · OT " + row.overtimeHours + " hrs" : ""}
+                  {row.overtimeHours !== "0.0" ? " · Overtime " + row.overtimeHours + " hrs" : ""}
                 </p>
                 <p className="text-sm text-navy/70">{row.breakLabel}</p>
                 <p className="text-sm">{row.statusLabel}</p>
@@ -86,7 +87,7 @@ export default async function BuilderTimesheetsPage({
           ))}
         </ul>
       ) : (
-        <p className="text-sm">No timesheets for this week.</p>
+        <p className="text-sm text-navy/70">No timesheets for this filter.</p>
       )}
       <p className="text-sm">
         <Link href="/portal/builder" className="inline-flex min-h-11 items-center font-semibold text-teal-600 underline">

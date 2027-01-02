@@ -33,7 +33,7 @@ export function DraftInvoicesAdmin({
           {eligibleCount} approved timesheet{eligibleCount === 1 ? "" : "s"} ready to invoice. Drafts stay in this tool. Xero issues the final invoice.
         </p>
         <p className="text-sm text-navy/80">
-          Invoice date is Thursday. Hold the final send in Xero until Monday after the builder&apos;s 2-business-day query window, unless the builder has already confirmed.
+          Draft Thursday. Send from Xero Monday, after 2 business days to check hours.
         </p>
         {error ? (
           <p role="alert" className="text-sm font-semibold text-[#B91C1C]">

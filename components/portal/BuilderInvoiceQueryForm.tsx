@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { submitBuilderInvoiceQuery } from "@/app/portal/actions"
 import { fieldClass } from "@/components/portal/ui"
@@ -9,23 +9,36 @@ export function BuilderInvoiceQueryForm({
   invoiceId,
   lineId,
   timesheetId,
-  label,
 }: {
   invoiceId: string
   lineId?: string
   timesheetId?: string
-  label: string
+  label?: string
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState("")
   const [error, setError] = useState("")
+  const [thanks, setThanks] = useState(false)
   const [pending, start] = useTransition()
+  const thanksKey = "msw-hours-check-" + invoiceId + "-" + (lineId || timesheetId || "invoice")
+
+  useEffect(() => {
+    if (sessionStorage.getItem(thanksKey) === "1") setThanks(true)
+  }, [thanksKey])
+
+  if (thanks) {
+    return (
+      <p className="mt-3 text-sm" data-testid="builder-hours-check-thanks">
+        Thanks, we&apos;ll get back to you before the invoice is sent on Monday.
+      </p>
+    )
+  }
 
   if (!open) {
     return (
       <button type="button" className="pill pill-line-dark mt-3 w-full" onClick={() => setOpen(true)}>
-        Query hours
+        Check hours
       </button>
     )
   }
@@ -43,14 +56,15 @@ export function BuilderInvoiceQueryForm({
           else {
             setNote("")
             setOpen(false)
+            sessionStorage.setItem(thanksKey, "1")
+            setThanks(true)
             router.refresh()
           }
         })
       }}
     >
-      <p className="text-sm font-semibold">{label}</p>
       <label className="block text-sm font-semibold" htmlFor={"query-note-" + (lineId || timesheetId || invoiceId)}>
-        Short note
+        What doesn&apos;t look right?
         <textarea
           id={"query-note-" + (lineId || timesheetId || invoiceId)}
           className={fieldClass + " min-h-24 py-3"}
@@ -65,7 +79,7 @@ export function BuilderInvoiceQueryForm({
         </p>
       ) : null}
       <button className="pill pill-teal w-full" disabled={pending}>
-        {pending ? "Sending…" : "Send query"}
+        {pending ? "Sending…" : "Send"}
       </button>
       <button type="button" className="pill pill-line-dark w-full" onClick={() => setOpen(false)}>
         Cancel

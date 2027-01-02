@@ -29,7 +29,7 @@ export default async function BuilderHomePage() {
         text="Active placements for your sites. Worker names show the first name and last initial only."
       />
       <p>
-        <Link href="/portal/builder/timesheets" className="pill pill-line-dark w-full">
+        <Link href="/portal/builder/timesheets" className="pill pill-teal w-full">
           Signed timesheets
         </Link>
       </p>
@@ -53,7 +53,7 @@ export default async function BuilderHomePage() {
           ))}
         </ul>
       ) : (
-        <p className="text-sm">No active placements yet.</p>
+        <p className="text-sm text-navy/70">No active placements yet.</p>
       )}
     </div>
   )

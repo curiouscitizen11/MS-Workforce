@@ -13,6 +13,7 @@ type ClientRow = {
 export function ClientSettingsAdmin({ builders }: { builders: ClientRow[] }) {
   const router = useRouter()
   const [error, setError] = useState("")
+  const [saved, setSaved] = useState("")
   const [pending, start] = useTransition()
 
   return (
@@ -27,6 +28,7 @@ export function ClientSettingsAdmin({ builders }: { builders: ClientRow[] }) {
               const data = new FormData(event.currentTarget)
               start(async () => {
                 setError("")
+                setSaved("")
                 const response = await fetch("/api/portal/admin/clients", {
                   method: "POST",
                   headers: { "content-type": "application/json" },
@@ -41,6 +43,7 @@ export function ClientSettingsAdmin({ builders }: { builders: ClientRow[] }) {
                   setError(payload?.error || "Could not save.")
                   return
                 }
+                setSaved("Saved for " + builder.name + ".")
                 router.refresh()
               })
             }}
@@ -49,11 +52,11 @@ export function ClientSettingsAdmin({ builders }: { builders: ClientRow[] }) {
               <legend className="text-sm font-semibold">Break setting</legend>
               <label className="mt-2 flex min-h-12 items-center gap-3 text-sm font-semibold">
                 <input type="radio" name="breakRule" value="none" defaultChecked={builder.breakRule !== "auto30at8"} />
-                None — deduct a break only when the worker records one
+                Only when a break is recorded
               </label>
               <label className="mt-2 flex min-h-12 items-center gap-3 text-sm font-semibold">
                 <input type="radio" name="breakRule" value="auto30at8" defaultChecked={builder.breakRule === "auto30at8"} />
-                Auto 30 min on shifts of 8 hours or more
+                30 min break on 8h+ shifts
               </label>
             </fieldset>
             <label className="flex min-h-12 items-center gap-3 text-sm font-semibold">
@@ -66,11 +69,17 @@ export function ClientSettingsAdmin({ builders }: { builders: ClientRow[] }) {
           </form>
         </li>
       ))}
+      {saved ? (
+        <p role="status" className="text-sm font-semibold text-teal-600">
+          {saved}
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" className="text-sm font-semibold text-[#B91C1C]">
           {error}
         </p>
       ) : null}
+      {!builders.length ? <p className="text-sm">No builders yet. Add a builder before setting a break rule.</p> : null}
     </ul>
   )
 }

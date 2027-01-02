@@ -27,12 +27,15 @@ test.describe("builder A invoices", () => {
     expect(stolenPdf.status()).toBe(404)
   })
 
-  test("builder A can query hours on a draft invoice line", async ({ page }) => {
+  test("builder A can check hours on a draft invoice line", async ({ page }) => {
     await page.goto("/portal/builder/invoices/inv-example-ot")
-    await page.getByRole("button", { name: "Query hours" }).first().click()
+    await page.getByRole("button", { name: "Check hours" }).first().click()
+    await expect(page.getByText("What doesn't look right?")).toBeVisible()
     const note = "Please check the overtime hours on this line " + Date.now()
-    await page.getByLabel("Short note").fill(note)
-    await page.getByRole("button", { name: "Send query" }).click()
+    await page.getByLabel("What doesn't look right?").fill(note)
+    await page.getByRole("button", { name: "Send" }).click()
+    await expect(page.getByTestId("builder-hours-check-thanks")).toBeVisible()
+    await expect(page.getByText("Thanks, we'll get back to you before the invoice is sent on Monday.")).toBeVisible()
     await expect(page.getByTestId("builder-invoice-queries")).toBeVisible()
     await expect(page.getByText(note)).toBeVisible()
   })

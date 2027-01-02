@@ -604,6 +604,7 @@ export function TimesheetForm({
           {showWorkThrough ? (
             <fieldset className="space-y-2" data-testid="work-through">
               <legend className="text-sm font-semibold">No meal break on a shift over 5 hours</legend>
+              <p className="text-xs text-navy/70">Shown when the supervisor signs.</p>
               <label className="flex min-h-12 items-start gap-3 text-sm font-semibold">
                 <input
                   type="radio"
@@ -787,6 +788,7 @@ export function TimesheetForm({
                 I&apos;ve checked these hours and they are correct. MS Workforce can pay and invoice them.
               </label>
               <p className="text-sm font-semibold">Sign here</p>
+              <p className="text-xs text-navy/70">Covers the hours and break choice.</p>
               <SignaturePad key={padKey} onChange={onSign} />
               <button type="button" className="pill pill-line-dark w-full" onClick={confirmSignature}>
                 Confirm signature

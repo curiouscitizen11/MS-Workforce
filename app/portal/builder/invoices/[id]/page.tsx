@@ -43,14 +43,14 @@ export default async function BuilderInvoiceDetailPage({ params }: { params: Pro
             </p>
             <p className="text-sm text-navy/70">{line.site}</p>
             {invoice.queryWindowOpen ? (
-              <BuilderInvoiceQueryForm invoiceId={invoice.id} lineId={line.lineId} timesheetId={line.timesheetId} label={"Query " + line.label} />
+              <BuilderInvoiceQueryForm invoiceId={invoice.id} lineId={line.lineId} timesheetId={line.timesheetId} label="What doesn't look right?" />
             ) : null}
           </li>
         ))}
       </ul>
       {invoice.queries.length ? (
         <section className="portal-panel space-y-2" data-testid="builder-invoice-queries">
-          <p className="text-sm font-semibold">Your queries</p>
+          <p className="text-sm font-semibold">Your hours checks</p>
           {invoice.queries.map((query) => (
             <p key={query.id} className="text-sm">
               {query.note} · {query.status === "open" ? "Open" : "Resolved"}
@@ -61,6 +61,7 @@ export default async function BuilderInvoiceDetailPage({ params }: { params: Pro
       <a className="pill pill-teal w-full" href={"/api/portal/builder/invoices/" + invoice.id + "/pdf"}>
         Download PDF
       </a>
+      <p className="text-xs text-navy/70">Save or print. Final invoice comes from Xero on Monday.</p>
       <p className="text-sm">
         <Link href="/portal/builder/invoices" className="inline-flex min-h-11 items-center font-semibold text-teal-600 underline">
           Back to invoices

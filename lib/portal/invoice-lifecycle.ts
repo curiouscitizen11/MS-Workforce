@@ -144,7 +144,7 @@ export async function submitInvoiceQuery(
   if (!invoiceDraftWindowOpen(draft)) return fail("Hours can only be queried while the invoice is still a draft.")
   const note = input.note.trim()
   if (!note) return fail("Add a short note about the hours.")
-  if (note.length > 300) return fail("Keep the query note shorter.")
+  if (note.length > 300) return fail("Keep the hours check note shorter.")
   const sensitive = sensitiveMessage(note)
   if (sensitive) return fail(sensitive)
   const lineId = (input.lineId || "").trim()
@@ -160,7 +160,7 @@ export async function submitInvoiceQuery(
       if (!sheet || sheet.invoiceDraftId !== draft.id) return fail("That timesheet is not on this invoice.")
     }
   }
-  if (!lineId && !timesheetId) return fail("Choose an invoice line or a timesheet to query.")
+  if (!lineId && !timesheetId) return fail("Choose an invoice line or a timesheet to check.")
   const at = now.toISOString()
   const query: InvoiceQuery = {
     id: newId("inq"),
@@ -188,8 +188,8 @@ export async function resolveInvoiceQuery(
   const admin = await store.workers.get(adminId)
   if (!admin || admin.role !== "admin") return fail("Marek's login is required.")
   const query = await store.invoiceQueries.get(queryId)
-  if (!query) return fail("That query was not found.")
-  if (query.status === "resolved") return fail("That query is already resolved.")
+  if (!query) return fail("That hours check was not found.")
+  if (query.status === "resolved") return fail("That hours check is already resolved.")
   const at = now.toISOString()
   const next: InvoiceQuery = {
     ...query,

@@ -17,7 +17,7 @@ export default async function AdminClientsPage() {
       <Heading
         kicker="Admin"
         title="Client settings"
-        text="Set each builder's break rule. Auto 30 min is pre-filled on long shifts and is never deducted if the worker worked through and the supervisor signed."
+        text="Break defaults for each builder. A filled-in break is never taken off if the worker worked through and the supervisor signed."
       />
       <ClientSettingsAdmin
         builders={builders.map((builder) => ({

@@ -28,7 +28,7 @@ export default async function BuilderInvoicesPage() {
       <Heading
         kicker="Builder"
         title="Invoices"
-        text="Weekly invoices for your company only. Drafts stay open for an hours query until the Monday send from Xero."
+        text="Weekly invoices for your company only. Drafts stay open for an hours check until the Monday send from Xero."
       />
       {invoices.length ? (
         <ul className="space-y-3" data-testid="builder-invoices">
@@ -49,7 +49,7 @@ export default async function BuilderInvoicesPage() {
           ))}
         </ul>
       ) : (
-        <p className="text-sm">No invoices yet.</p>
+        <p className="text-sm text-navy/70">No invoices yet.</p>
       )}
       <p className="text-sm">
         <Link href="/portal/builder" className="inline-flex min-h-11 items-center font-semibold text-teal-600 underline">
