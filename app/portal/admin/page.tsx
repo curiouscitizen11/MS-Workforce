@@ -68,6 +68,8 @@ export default async function AdminHomePage() {
         <Tile href="/portal/admin/invoices" label="Draft invoices" icon={<RatesIcon />} />
         <Tile href="/portal/admin/payroll" label="Payroll summary" icon={<HoursIcon />} />
         <Tile href="/portal/admin/reports" label="Margin and hours" icon={<RatesIcon />} />
+        <Tile href="/portal/admin/builder-logins" label="Builder logins" icon={<WorkersIcon />} />
+        <Tile href="/portal/admin/clients" label="Client settings" icon={<RatesIcon />} />
       </div>
       <InviteWorker sms={twilioReady()} />
       <p className="text-sm">

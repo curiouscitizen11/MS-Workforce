@@ -118,6 +118,15 @@ export function PayrollAdmin({
               Pay rate {formatMoney(line.payRateSnapshot)} · wages {formatMoney(line.grossPayCheck)} · fares{" "}
               {line.faresDay ? "1 day " + formatMoney(line.faresAmount) : formatMoney(0)} · super check {formatMoney(line.superCheck)}
             </p>
+            {line.ordinaryHours != null ? (
+              <p className="text-navy/80">
+                Ordinary {formatHours(line.ordinaryHours)} · OT first {formatHours(line.overtimeFirstHours || 0)} · OT after{" "}
+                {formatHours(line.overtimeAfterHours || 0)} · penalty {formatHours(line.penaltyHours || 0)}
+              </p>
+            ) : null}
+            {line.mealAllowance ? <p>Meal allowance {formatMoney(line.mealAllowance)}</p> : null}
+            {line.lafhaAmount ? <p>Living away {formatMoney(line.lafhaAmount)}</p> : null}
+            {line.vehicleAmount ? <p>Own vehicle {formatMoney(line.vehicleAmount)}</p> : null}
             {line.flag ? <p className="mt-1 text-xs text-navy/70">{line.flag}</p> : null}
             {line.penaltyNote ? <p className="mt-1 text-xs font-semibold">{line.penaltyNote}</p> : null}
           </li>

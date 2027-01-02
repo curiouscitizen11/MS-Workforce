@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { portalAdminLoginRedirect, portalHomeLoginRedirect, sessionCookieValue } from "@/lib/portal/session"
+import { portalAdminLoginRedirect, portalBuilderLoginRedirect, portalHomeLoginRedirect, sessionCookieValue } from "@/lib/portal/session"
 import type { Session } from "@/lib/portal/types"
 
 const session: Session = {
@@ -38,5 +38,15 @@ describe("signed-out admin desk", () => {
     expect(portalAdminLoginRedirect("/portal/login", undefined, now)).toBeNull()
     expect(portalAdminLoginRedirect("/portal/login/admin", undefined, now)).toBeNull()
     expect(portalAdminLoginRedirect("/portal", undefined, now)).toBeNull()
+  })
+})
+
+describe("signed-out builder home", () => {
+  it("sends a signed-out visitor to the builder login and leaves the login page open", () => {
+    const now = Date.parse("2026-11-13T04:00:00.000Z")
+    expect(portalBuilderLoginRedirect("/portal/builder", undefined, now)).toBe("/portal/builder/login")
+    expect(portalBuilderLoginRedirect("/portal/builder/placements/place-p-2026-017", "", now)).toBe("/portal/builder/login")
+    expect(portalBuilderLoginRedirect("/portal/builder/login", undefined, now)).toBeNull()
+    expect(portalBuilderLoginRedirect("/portal/builder", sessionCookieValue(session), now)).toBeNull()
   })
 })

@@ -15,6 +15,12 @@ const workerItems: Item[] = [
   { href: "/portal/help", label: "Help / contact MS Workforce", icon: "help" },
 ]
 
+const builderItems: Item[] = [
+  { href: "/portal/builder", label: "Home", icon: "home" },
+  { href: "/portal/builder/timesheets", label: "Signed timesheets", icon: "hours" },
+  { href: "/portal/builder/invoices", label: "Invoices", icon: "rates" },
+]
+
 const adminItems: Item[] = [
   { href: "/portal/admin", label: "Home", icon: "home" },
   { href: "/portal/admin/offers", label: "Shifts", icon: "shifts" },
@@ -25,6 +31,8 @@ const adminItems: Item[] = [
   { href: "/portal/admin/invoices", label: "Draft invoices", icon: "rates" },
   { href: "/portal/admin/payroll", label: "Payroll summary", icon: "hours" },
   { href: "/portal/admin/reports", label: "Margin and hours", icon: "rates" },
+  { href: "/portal/admin/builder-logins", label: "Builder logins", icon: "me" },
+  { href: "/portal/admin/clients", label: "Client settings", icon: "rates" },
   { href: "/portal/me", label: "Me", icon: "me" },
   { href: "/portal/me#preferences", label: "Preferences", icon: "preferences" },
 ]
@@ -43,13 +51,13 @@ export function PortalMenuPanel({
   onLogout,
 }: {
   name: string
-  role: "worker" | "admin"
+  role: "worker" | "admin" | "builder"
   pathname: string
   onClose: () => void
   onLogout: () => void
 }) {
   const titleId = useId()
-  const items = role === "admin" ? adminItems : workerItems
+  const items = role === "admin" ? adminItems : role === "builder" ? builderItems : workerItems
   return (
     <div className="portal-menu-overlay" onClick={onClose}>
       <div
@@ -100,7 +108,15 @@ export function PortalMenuPanel({
   )
 }
 
-export function SideMenu({ name, role, initialOpen = false }: { name: string; role: "worker" | "admin"; initialOpen?: boolean }) {
+export function SideMenu({
+  name,
+  role,
+  initialOpen = false,
+}: {
+  name: string
+  role: "worker" | "admin" | "builder"
+  initialOpen?: boolean
+}) {
   const pathname = usePathname() || ""
   const router = useRouter()
   const [open, setOpen] = useState(initialOpen)
@@ -165,7 +181,7 @@ export function SideMenu({ name, role, initialOpen = false }: { name: string; ro
             onClose={() => setOpen(false)}
             onLogout={() => {
               void logOut().then(() => {
-                router.push("/portal/login")
+                router.push(role === "builder" ? "/portal/builder/login" : "/portal/login")
                 router.refresh()
               })
             }}

@@ -1,10 +1,21 @@
 import { demoCardPng } from "@/lib/portal/demo-card"
 import { addDays, addMonths, sydneyToday } from "@/lib/portal/dates"
+import {
+  buildInvoiceLines,
+  dueDateForInvoice,
+  invoiceDateForPayWeek,
+  invoiceLineInputFromSheet,
+  invoiceTotals,
+} from "@/lib/portal/invoices"
 import { payWeek, weekContaining } from "@/lib/portal/pay"
+import { isNswPublicHoliday } from "@/lib/portal/public-holidays"
+import { weekdayIndex } from "@/lib/portal/rate-cards"
 import {
   blankTickets,
   type Builder,
+  type BuilderAccount,
   type InvoiceDraft,
+  type InvoiceQuery,
   type PayrollExport,
   type Offer,
   type Placement,
@@ -15,7 +26,7 @@ import {
   type Worker,
 } from "@/lib/portal/types"
 
-export const SEED_VERSION = 15
+export const SEED_VERSION = 20
 
 export const WHAT_TO_BRING =
   "Bring your own boots and hi-vis. They are checked at induction. Site-specific PPE comes from the builder or MS Workforce."
@@ -43,9 +54,11 @@ export type SeedData = {
   records: []
   reminders: []
   builders: Builder[]
+  builderAccounts: BuilderAccount[]
   placements: Placement[]
   rateCards: RateCard[]
   invoiceDrafts: InvoiceDraft[]
+  invoiceQueries: InvoiceQuery[]
   payrollExports: PayrollExport[]
 }
 
@@ -60,6 +73,16 @@ function baseWorker(partial: Pick<Worker, "id" | "name" | "mobile" | "status"> &
     updatedAt: nowIso,
     ...partial,
   }
+}
+
+function lastOrdinaryWeekday(today: string): string {
+  let day = addDays(today, -1)
+  for (let i = 0; i < 14; i += 1) {
+    const weekday = weekdayIndex(day)
+    if (weekday >= 1 && weekday <= 5 && !isNswPublicHoliday(day)) return day
+    day = addDays(day, -1)
+  }
+  return addDays(today, -1)
 }
 
 function seedMonday(isoDate: string): string {
@@ -496,6 +519,75 @@ export function buildSeed(now = new Date()): SeedData {
     },
   ]
 
+  const otDay = lastOrdinaryWeekday(today)
+  const otWeek = weekContaining(otDay)
+  timesheets.push({
+    id: "ts-priya-ot",
+    workerId: "w-priya",
+    offerId: "offer-priya-week-0",
+    placementRef: "P-2026-030",
+    workDate: otDay,
+    start: "07:00",
+    finish: "17:30",
+    breakMinutes: 0,
+    workThrough: "voluntary",
+    clientBreakRule: "none",
+    cribTaken: true,
+    totalHours: 10.5,
+    tasks: "Carrying materials",
+    incident: false,
+    status: "Approved",
+    supervisorName: "Nina Brooks",
+    supervisorRole: "Site supervisor",
+    signaturePng: DEMO_SIGNATURE,
+    approvedAt: nowIso,
+    payWeek: otWeek.label,
+    payDay: otWeek.payDay,
+    afterCutoff: false,
+    source: "Portal",
+    workerName: "Priya Shah",
+    siteName: "Parramatta blockwork",
+    suburb: "Parramatta",
+    rateSnapshot: {
+      payRateUsed: 32,
+      chargeRateUsed: 52,
+      faresApplicable: true,
+      rateSource: "role-worker",
+      snapshotAt: nowIso,
+      rateCardId: "rate-role-trade",
+      dailyFares: 20,
+      superPercent: 12,
+      workersCompPercent: 3.224,
+    },
+  })
+  timesheets.push({
+    id: "ts-jordan-week",
+    workerId: "w-jordan",
+    offerId: "offer-jordan-week",
+    placementRef: "P-2026-031",
+    workDate: seedMonday(today),
+    start: "07:00",
+    finish: "15:30",
+    breakMinutes: 30,
+    breakStart: "12:00",
+    clientBreakRule: "auto30at8",
+    totalHours: 8,
+    tasks: "Carrying materials",
+    incident: false,
+    status: "Submitted",
+    supervisorName: "Chris Hale",
+    supervisorRole: "Site supervisor",
+    signaturePng: DEMO_SIGNATURE,
+    workerConfirmedAt: nowIso,
+    payWeek: weekContaining(seedMonday(today)).label,
+    payDay: weekContaining(seedMonday(today)).payDay,
+    afterCutoff: false,
+    source: "Portal",
+    workerName: "Jordan Blake",
+    siteName: "Artarmon slab",
+    suburb: "Artarmon",
+  })
+
   const frontPng = demoCardPng("front").toString("base64")
   const backPng = demoCardPng("back").toString("base64")
   const checkedAt = addDays(today, -2) + "T00:00:00.000Z"
@@ -535,21 +627,130 @@ export function buildSeed(now = new Date()): SeedData {
   jordan.visaConditions = "Max 6 months with one employer"
   offers.push(...rosterDemoOffers(today, later, nowIso))
 
-  const builders: Builder[] = [{ id: "builder-example", name: "Example Build Co", notes: "Demo builder only." }]
+  const builders: Builder[] = [
+    { id: "builder-example", name: "Example Build Co", notes: "Demo builder only.", breakRule: "none" },
+    { id: "builder-harbour", name: "Harbour Homes", notes: "Second demo builder for isolation checks.", breakRule: "auto30at8" },
+  ]
+  const builderAccounts: BuilderAccount[] = [
+    {
+      id: "ba-alex-example",
+      builderId: "builder-example",
+      name: "Alex Chen",
+      email: "alex.chen@example.com",
+      status: "Active",
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      createdBy: "w-mav",
+    },
+    {
+      id: "ba-jordan-harbour",
+      builderId: "builder-harbour",
+      name: "Jordan Hale",
+      email: "jordan.hale@example.com",
+      status: "Active",
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      createdBy: "w-mav",
+    },
+  ]
   const placementRefs = Array.from(new Set(offers.map((offer) => offer.placementRef)))
+  const harbourRefs = new Set(["P-2026-031"])
+  const endedRefs = new Set(["P-2026-022"])
   const placements: Placement[] = placementRefs.map((placementRef) => {
     const offer = offers.find((row) => row.placementRef === placementRef)
+    const workerIds = Array.from(new Set(offers.filter((row) => row.placementRef === placementRef).map((row) => row.workerId)))
+    const ended = endedRefs.has(placementRef)
     return {
       id: "place-" + placementRef.toLowerCase(),
       placementRef,
-      builderId: "builder-example",
+      builderId: harbourRefs.has(placementRef) ? "builder-harbour" : "builder-example",
       role: offer?.roleName || "Labourer",
       siteName: offer?.siteName,
       suburb: offer?.suburb,
+      workerIds,
+      startDate: ended ? addDays(today, -20) : addDays(today, -10),
+      endDate: ended ? addDays(today, -2) : undefined,
+      status: ended ? "Ended" : "Active",
       rateToWorkerText: offer?.rateToWorker,
       rateToClientText: "See rate card",
     }
   })
+  const invoiceDrafts: InvoiceDraft[] = []
+  const priyaOt = timesheets.find((row) => row.id === "ts-priya-ot")
+  if (priyaOt?.rateSnapshot) {
+    const input = invoiceLineInputFromSheet(priyaOt, "Trade assistant")
+    if (!("error" in input)) {
+      const lines = buildInvoiceLines(input)
+      if (!("error" in lines)) {
+        const invoiceDate = invoiceDateForPayWeek(otWeek.end)
+        const totals = invoiceTotals(lines)
+        invoiceDrafts.push({
+          id: "inv-example-ot",
+          draftNumber: "DRAFT-" + invoiceDate.replace(/-/g, "") + "-001",
+          builderId: "builder-example",
+          builderName: "Example Build Co",
+          payWeek: otWeek.label,
+          payWeekStart: otWeek.start,
+          payWeekEnd: otWeek.end,
+          invoiceDate,
+          dueDate: dueDateForInvoice(invoiceDate),
+          lines,
+          subtotal: totals.subtotal,
+          gst: totals.gst,
+          total: totals.total,
+          builderReplyStatus: "pending",
+          status: "draft",
+          createdAt: nowIso,
+          createdBy: "w-mav",
+          createdByName: "Marek",
+        })
+        priyaOt.invoiceDraftId = "inv-example-ot"
+      }
+    }
+  }
+  const harbourInvoiceDate = invoiceDateForPayWeek(weekContaining(seedMonday(today)).end)
+  invoiceDrafts.push({
+    id: "inv-harbour-week",
+    draftNumber: "DRAFT-" + harbourInvoiceDate.replace(/-/g, "") + "-901",
+    builderId: "builder-harbour",
+    builderName: "Harbour Homes",
+    payWeek: weekContaining(seedMonday(today)).label,
+    payWeekStart: weekContaining(seedMonday(today)).start,
+    payWeekEnd: weekContaining(seedMonday(today)).end,
+    invoiceDate: harbourInvoiceDate,
+    dueDate: dueDateForInvoice(harbourInvoiceDate),
+    lines: [
+      {
+        lineId: "ts-jordan-week:ordinary",
+        kind: "ordinary",
+        timesheetId: "ts-jordan-week",
+        workerId: "w-jordan",
+        workerName: "Jordan Blake",
+        role: "Labourer",
+        placementRef: "P-2026-031",
+        workDate: seedMonday(today),
+        start: "07:00",
+        finish: "15:30",
+        hoursWorked: 8,
+        hoursBilled: 8,
+        unitAmount: 50,
+        lineAmount: 400,
+        flags: [],
+        provisional: false,
+        minimumApplied: false,
+        description: "Jordan Blake, Labourer, " + seedMonday(today) + ", 07:00–15:30",
+      },
+    ],
+    subtotal: 400,
+    gst: 40,
+    total: 440,
+    builderReplyStatus: "pending",
+    status: "draft",
+    createdAt: nowIso,
+    createdBy: "w-mav",
+    createdByName: "Marek",
+  })
+
   const rateCards: RateCard[] = [
     {
       id: "rate-role-labourer",
@@ -631,9 +832,11 @@ export function buildSeed(now = new Date()): SeedData {
     records: [],
     reminders: [],
     builders,
+    builderAccounts,
     placements,
     rateCards,
-    invoiceDrafts: [],
+    invoiceDrafts,
+    invoiceQueries: [],
     payrollExports: [],
   }
 }

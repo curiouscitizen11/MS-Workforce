@@ -49,6 +49,25 @@ export async function saveBuilder(
     id: existing?.id || newId("bld"),
     name,
     ...(notes ? { notes } : {}),
+    ...(existing?.poNumber ? { poNumber: existing.poNumber } : {}),
+    ...(existing?.breakRule ? { breakRule: existing.breakRule } : {}),
+    ...(existing?.billFares ? { billFares: true } : {}),
+  }
+  await store.builders.save(builder)
+  return { ok: true, builder }
+}
+
+export async function saveClientSettings(
+  store: Store,
+  input: { id: string; breakRule?: string; billFares?: boolean },
+): Promise<Ok<{ builder: Builder }> | Fail> {
+  const existing = await store.builders.get(input.id)
+  if (!existing) return fail("That builder was not found.")
+  const breakRule = input.breakRule === "auto30at8" ? "auto30at8" : "none"
+  const builder: Builder = {
+    ...existing,
+    breakRule,
+    billFares: Boolean(input.billFares),
   }
   await store.builders.save(builder)
   return { ok: true, builder }

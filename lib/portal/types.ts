@@ -401,6 +401,12 @@ export type Offer = {
 
 export type TimesheetStatus = "Draft" | "Submitted" | "Approved" | "Queried" | "Awaiting sign-off" | "Confirmed by phone"
 
+export const WORK_THROUGH_CHOICES = ["voluntary", "host-required"] as const
+export type WorkThroughChoice = (typeof WORK_THROUGH_CHOICES)[number]
+
+export const CLIENT_BREAK_RULES = ["none", "auto30at8"] as const
+export type ClientBreakRule = (typeof CLIENT_BREAK_RULES)[number]
+
 export type Timesheet = {
   id: string
   workerId: string
@@ -412,6 +418,18 @@ export type Timesheet = {
   breakMinutes: number
   breakStart?: string
   breakNote?: string
+  /** Worked through a meal break on a shift over 5 hours. Stored for audit. */
+  workThrough?: WorkThroughChoice
+  /** Later break start if the worker took a meal break after working through. */
+  laterBreakStart?: string
+  /** Client break setting at submit time. */
+  clientBreakRule?: ClientBreakRule
+  /** Paid crib after 2 hours of overtime. Defaults to taken. Only admin can mark it missed. */
+  cribTaken?: boolean | null
+  lafhaDays?: number
+  vehicleKm?: number
+  /** Recorded fares days. Missing means use the locked rate-card fares. */
+  faresDays?: number
   totalHours: number
   tasks: string
   taskNote?: string
@@ -472,7 +490,14 @@ export type Builder = {
   notes?: string
   /** Builder PO used as the Xero invoice Reference. Portal database only. */
   poNumber?: string
+  /** none: deduct a break only when recorded. auto30at8: pre-fill 30 min on shifts of 8h or more. */
+  breakRule?: ClientBreakRule
+  /** When true, daily fares are billed as a separate invoice line. Default is covered by the hourly charge. */
+  billFares?: boolean
 }
+
+export const PLACEMENT_STATUSES = ["Active", "Ended", "Cancelled"] as const
+export type PlacementStatus = (typeof PLACEMENT_STATUSES)[number]
 
 export type Placement = {
   id: string
@@ -484,9 +509,26 @@ export type Placement = {
   workerIds?: string[]
   startDate?: string
   endDate?: string
+  /** Active placements show on the builder home. Missing status is treated as Active. */
+  status?: PlacementStatus
   /** Existing free-text rates stay available. Numeric cards live on RateCard. */
   rateToClientText?: string
   rateToWorkerText?: string
+}
+
+export const BUILDER_LOGIN_STATUSES = ["Active", "Disabled"] as const
+export type BuilderLoginStatus = (typeof BUILDER_LOGIN_STATUSES)[number]
+
+/** A builder contact who can sign in. Linked to one builder record. */
+export type BuilderAccount = {
+  id: string
+  builderId: string
+  name: string
+  email: string
+  status: BuilderLoginStatus
+  createdAt: string
+  updatedAt: string
+  createdBy: string
 }
 
 export type RateCard = {
@@ -584,13 +626,48 @@ export type PortalDocument = {
   rejectedAt?: string
 }
 
-export const INVOICE_DRAFT_STATUSES = ["draft", "checked", "exported", "entered-in-xero", "void"] as const
+export const INVOICE_DRAFT_STATUSES = ["draft", "checked", "exported", "entered-in-xero", "issued", "paid", "void"] as const
 export type InvoiceDraftStatus = (typeof INVOICE_DRAFT_STATUSES)[number]
+
+export const INVOICE_QUERY_STATUSES = ["open", "resolved"] as const
+export type InvoiceQueryStatus = (typeof INVOICE_QUERY_STATUSES)[number]
+
+/** A builder hours query during the draft window. Portal only. No email is sent. */
+export type InvoiceQuery = {
+  id: string
+  invoiceId: string
+  builderId: string
+  timesheetId?: string
+  lineId?: string
+  note: string
+  status: InvoiceQueryStatus
+  createdAt: string
+  createdBy: string
+  createdByName: string
+  resolvedAt?: string
+  resolvedBy?: string
+  resolvedByName?: string
+}
 
 export const BUILDER_REPLY_STATUSES = ["pending", "confirmed", "disputed"] as const
 export type BuilderReplyStatus = (typeof BUILDER_REPLY_STATUSES)[number]
 
+export const INVOICE_LINE_KINDS = [
+  "ordinary",
+  "overtime-first",
+  "overtime-after",
+  "meal-penalty",
+  "meal-allowance",
+  "crib",
+  "fares",
+  "lafha",
+  "vehicle",
+] as const
+export type InvoiceLineKind = (typeof INVOICE_LINE_KINDS)[number]
+
 export type InvoiceLine = {
+  lineId?: string
+  kind?: InvoiceLineKind
   timesheetId: string
   workerId: string
   workerName: string
@@ -635,6 +712,21 @@ export type InvoiceDraft = {
   voidReason?: string
   exportedAt?: string
   xeroInvoiceNumber?: string
+  /** Date the final invoice was sent from Xero. Portal mirrors this. */
+  issueDate?: string
+  issuedAt?: string
+  issuedBy?: string
+  issuedByName?: string
+  paidAt?: string
+  paidOn?: string
+  paidBy?: string
+  paidByName?: string
+  /** Issued invoices stay locked until admin unlocks with a reason. */
+  locked?: boolean
+  unlockedAt?: string
+  unlockedBy?: string
+  unlockedByName?: string
+  unlockReason?: string
 }
 
 export const PAYROLL_EXPORT_STATUSES = ["active", "void"] as const
@@ -660,6 +752,16 @@ export type PayrollLine = {
   faresAmount: number
   superCheck: number
   penaltyNote: string
+  ordinaryHours?: number
+  overtimeFirstHours?: number
+  overtimeAfterHours?: number
+  penaltyHours?: number
+  overtimeHours?: number
+  mealAllowance?: number
+  cribExtraHours?: number
+  lafhaAmount?: number
+  vehicleAmount?: number
+  allowancesTotal?: number
 }
 
 export type PayrollWorkerTotal = {
@@ -671,6 +773,9 @@ export type PayrollWorkerTotal = {
   grossPayCheck: number
   faresAmount: number
   superCheck: number
+  mealAllowance?: number
+  lafhaAmount?: number
+  vehicleAmount?: number
 }
 
 export type PayrollExport = {
@@ -713,10 +818,15 @@ export type OtpChallenge = {
   consumedAt?: string
 }
 
+export type SessionRole = "worker" | "admin" | "builder"
+
 export type Session = {
   id: string
+  /** Worker id, admin id, or builder account id. */
   workerId: string
-  role: "worker" | "admin"
+  role: SessionRole
+  /** Set when role is builder. Isolation uses this, never a client-supplied id. */
+  builderId?: string
   createdAt: string
   expiresAt: string
 }

@@ -102,7 +102,7 @@ describe("worked sample week payroll and margin 7-13 Jan 2027", () => {
     expect(lines[1].flag).toContain("3.0 hrs worked → 4.0 hrs paid (4-hr minimum)")
     expect(lines[2].dayType).toBe("Saturday")
     expect(lines[2].flag).toMatch(/Saturday/)
-    expect(lines[2].penaltyNote).toMatch(/Xero calculates actual penalty/)
+    expect(lines[2].penaltyNote).toMatch(/Weekend and public-holiday/)
     const totals = workerTotalsFromLines(lines)
     const workerA = totals.find((row) => row.workerName === "Worker A")
     const workerB = totals.find((row) => row.workerName === "Worker B")
@@ -165,7 +165,7 @@ describe("payroll CSV columns and escaping", () => {
     const csv = payrollSummaryCsv("PAY-20270107-001", "2027-01-07", "2027-01-13", "2027-01-14", [line], workerTotalsFromLines([line]))
     expect(csv.split("\n")[0]).toBe(PAYROLL_CSV_HEADERS.join(","))
     expect(PAYROLL_CSV_HEADERS.join(",")).toBe(
-      "payroll_export_id,pay_week_start,pay_week_end,pay_day,worker_id,worker_name,work_date,day,start,finish,break_minutes,hours_worked,hours_paid,minimum_4h_applied,fares_day,day_type,flag,pay_rate_snapshot,gross_pay_check,fares_amount,super_check,timesheet_id",
+      "payroll_export_id,pay_week_start,pay_week_end,pay_day,worker_id,worker_name,work_date,day,start,finish,break_minutes,hours_worked,hours_paid,minimum_4h_applied,fares_day,day_type,flag,pay_rate_snapshot,gross_pay_check,fares_amount,super_check,timesheet_id,ordinary_hours,overtime_first_hours,overtime_after_hours,penalty_hours,meal_allowance,lafha_amount,vehicle_amount",
     )
     expect(csv).toContain('"Worker, ""A"""')
     expect(csv).toContain('"note, with comma, quote "" and\nline"')

@@ -6,6 +6,7 @@ import { buildSeed, SEED_VERSION, type SeedData } from "@/lib/portal/seed"
 import type {
   AuditEvent,
   Builder,
+  BuilderAccount,
   InductionAttempt,
   InductionRecord,
   MagicToken,
@@ -16,6 +17,7 @@ import type {
   Placement,
   PortalDocument,
   InvoiceDraft,
+  InvoiceQuery,
   PayrollExport,
   RateCard,
   ReminderLog,
@@ -37,6 +39,11 @@ export type WorkerRepo<T extends { id: string; workerId: string }> = Repo<T> & {
   forWorker(workerId: string): Promise<T[]>
 }
 
+/** A collection whose rows belong to one builder. forBuilder filters before the rows leave the store. */
+export type BuilderRepo<T extends { id: string; builderId: string }> = Repo<T> & {
+  forBuilder(builderId: string): Promise<T[]>
+}
+
 export type Store = {
   workers: Repo<Worker>
   offers: WorkerRepo<Offer>
@@ -53,9 +60,11 @@ export type Store = {
   reminders: Repo<ReminderLog>
   blobs: Repo<StoredBlob>
   builders: Repo<Builder>
-  placements: Repo<Placement>
+  builderAccounts: Repo<BuilderAccount>
+  placements: BuilderRepo<Placement>
   rateCards: Repo<RateCard>
   invoiceDrafts: Repo<InvoiceDraft>
+  invoiceQueries: BuilderRepo<InvoiceQuery>
   payrollExports: Repo<PayrollExport>
 }
 
@@ -75,9 +84,11 @@ const KEYS = [
   "reminders",
   "blobs",
   "builders",
+  "builderAccounts",
   "placements",
   "rateCards",
   "invoiceDrafts",
+  "invoiceQueries",
   "payrollExports",
 ] as const
 
@@ -117,6 +128,16 @@ function workerRepo<T extends { id: string; workerId: string }>(rows: T[], persi
     ...repo,
     async forWorker(workerId) {
       return rows.filter((row) => row.workerId === workerId).map((row) => clone(row))
+    },
+  }
+}
+
+function builderRepo<T extends { id: string; builderId: string }>(rows: T[], persist: () => void): BuilderRepo<T> {
+  const repo = repoOf(rows, persist)
+  return {
+    ...repo,
+    async forBuilder(builderId) {
+      return rows.filter((row) => row.builderId === builderId).map((row) => clone(row))
     },
   }
 }
@@ -167,9 +188,11 @@ function bind(db: MemoryDb, persist: () => void): Store {
     reminders: repoOf(db.reminders, persist),
     blobs: repoOf(db.blobs, persist),
     builders: repoOf(db.builders, persist),
-    placements: repoOf(db.placements, persist),
+    builderAccounts: repoOf(db.builderAccounts, persist),
+    placements: builderRepo(db.placements, persist),
     rateCards: repoOf(db.rateCards, persist),
     invoiceDrafts: repoOf(db.invoiceDrafts, persist),
+    invoiceQueries: builderRepo(db.invoiceQueries, persist),
     payrollExports: repoOf(db.payrollExports, persist),
   }
 }

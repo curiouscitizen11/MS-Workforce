@@ -1,5 +1,7 @@
+import { WEEKEND_PH_NOTE } from "@/lib/portal/award"
 import { formatHours } from "@/lib/portal/hours"
 import { billedHours, csvEscape, formatBillHours, MINIMUM_BILLED_HOURS } from "@/lib/portal/invoices"
+import { splitTimesheetPay } from "@/lib/portal/pay-split"
 import { isNswPublicHoliday } from "@/lib/portal/public-holidays"
 import { roundHalfUpCents, weekdayIndex } from "@/lib/portal/rate-cards"
 import type { PayrollLine, PayrollWorkerTotal, RateSnapshot, Timesheet } from "@/lib/portal/types"
@@ -9,7 +11,7 @@ export const DEFAULT_WORKERS_COMP_PERCENT = 3.224
 export const ORDINARY_HOURS = 8
 export const SUPER_CHECK_NOTE = "Check figure only — Xero calculates official super and STP."
 export const PENALTY_NOTE =
-  "Check figures use the ordinary pay rate. Xero calculates actual penalty and overtime pay, so a difference here is not an error."
+  "Weekday overtime and meal-break penalty are split on this summary. Weekend and public-holiday rates are not decided. " + WEEKEND_PH_NOTE
 
 export const PAYROLL_CSV_HEADERS = [
   "payroll_export_id",
@@ -34,6 +36,13 @@ export const PAYROLL_CSV_HEADERS = [
   "fares_amount",
   "super_check",
   "timesheet_id",
+  "ordinary_hours",
+  "overtime_first_hours",
+  "overtime_after_hours",
+  "penalty_hours",
+  "meal_allowance",
+  "lafha_amount",
+  "vehicle_amount",
 ] as const
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
@@ -49,6 +58,11 @@ export type PayrollLineInput = {
   hoursWorked: number
   snapshot: RateSnapshot
   faresDay: number
+  laterBreakStart?: string
+  workThrough?: string | null
+  cribTaken?: boolean | null
+  lafhaDays?: number
+  vehicleKm?: number
 }
 
 export function paidHours(worked: number): number {
@@ -152,10 +166,28 @@ export function buildPayrollLine(input: PayrollLineInput): PayrollLine | { error
   const hoursWorked = roundHalfUpCents(input.hoursWorked)
   const hoursPaid = paidHours(hoursWorked)
   if (!(hoursPaid > 0)) return { error: "Timesheet " + input.timesheetId + " has no hours to pay." }
-  const wages = roundHalfUpCents(hoursPaid * input.snapshot.payRateUsed)
+  const split = splitTimesheetPay({
+    workDate: input.workDate,
+    start: input.start,
+    finish: input.finish,
+    breakMinutes: input.breakMinutes,
+    laterBreakStart: input.laterBreakStart,
+    hoursWorked,
+    workThrough: input.workThrough,
+    cribTaken: input.cribTaken,
+    lafhaDays: input.lafhaDays,
+    vehicleKm: input.vehicleKm,
+    snapshot: input.snapshot,
+    faresDay: input.faresDay,
+  })
+  const wages = split.wages
   const faresAmount = faresForSnapshot(input.snapshot, input.faresDay)
   const superCheck = superCheckAmount(wages, faresAmount, superPercentOf(input.snapshot))
   const flags = penaltyFlags(input.workDate, hoursWorked, hoursPaid)
+  if (split.overtimeHours > 0) flags.push("Overtime " + formatHours(split.overtimeHours) + " hrs")
+  if (split.penaltyHours > 0) flags.push("Meal-break penalty " + formatHours(split.penaltyHours) + " hrs")
+  if (split.mealAllowance > 0) flags.push("Meal allowance")
+  if (split.cribMissed) flags.push("Crib missed +20 min")
   const penalty = needsPenaltyNote(input.workDate, hoursWorked, hoursPaid)
   return {
     timesheetId: input.timesheetId,
@@ -177,6 +209,16 @@ export function buildPayrollLine(input: PayrollLineInput): PayrollLine | { error
     faresAmount,
     superCheck,
     penaltyNote: penalty ? PENALTY_NOTE : "",
+    ordinaryHours: split.ordinaryHours,
+    overtimeFirstHours: split.overtimeFirstHours,
+    overtimeAfterHours: split.overtimeAfterHours,
+    penaltyHours: split.penaltyHours,
+    overtimeHours: split.overtimeHours,
+    mealAllowance: split.mealAllowance,
+    cribExtraHours: split.cribExtraHours,
+    lafhaAmount: split.lafhaAmount,
+    vehicleAmount: split.vehicleAmount,
+    allowancesTotal: roundHalfUpCents(split.mealAllowance + split.lafhaAmount + split.vehicleAmount),
   }
 }
 
@@ -194,6 +236,11 @@ export function payrollLineInputFromSheet(sheet: Timesheet, faresDay: number): P
     hoursWorked: sheet.totalHours,
     snapshot: sheet.rateSnapshot,
     faresDay,
+    laterBreakStart: sheet.laterBreakStart,
+    workThrough: sheet.workThrough,
+    cribTaken: sheet.cribTaken,
+    lafhaDays: sheet.lafhaDays,
+    vehicleKm: sheet.vehicleKm,
   }
 }
 
@@ -209,6 +256,9 @@ export function workerTotalsFromLines(lines: PayrollLine[]): PayrollWorkerTotal[
       grossPayCheck: 0,
       faresAmount: 0,
       superCheck: 0,
+      mealAllowance: 0,
+      lafhaAmount: 0,
+      vehicleAmount: 0,
     }
     current.daysAttended += line.faresDay
     current.hoursWorked = roundHalfUpCents(current.hoursWorked + line.hoursWorked)
@@ -216,6 +266,9 @@ export function workerTotalsFromLines(lines: PayrollLine[]): PayrollWorkerTotal[
     current.grossPayCheck = roundHalfUpCents(current.grossPayCheck + line.grossPayCheck)
     current.faresAmount = roundHalfUpCents(current.faresAmount + line.faresAmount)
     current.superCheck = roundHalfUpCents(current.superCheck + line.superCheck)
+    current.mealAllowance = roundHalfUpCents((current.mealAllowance || 0) + (line.mealAllowance || 0))
+    current.lafhaAmount = roundHalfUpCents((current.lafhaAmount || 0) + (line.lafhaAmount || 0))
+    current.vehicleAmount = roundHalfUpCents((current.vehicleAmount || 0) + (line.vehicleAmount || 0))
     groups.set(line.workerId, current)
   }
   return Array.from(groups.values()).sort((left, right) => left.workerName.localeCompare(right.workerName))
@@ -258,6 +311,13 @@ export function payrollSummaryCsv(
         line.faresAmount.toFixed(2),
         line.superCheck.toFixed(2),
         line.timesheetId,
+        formatHours(line.ordinaryHours || 0),
+        formatHours(line.overtimeFirstHours || 0),
+        formatHours(line.overtimeAfterHours || 0),
+        formatHours(line.penaltyHours || 0),
+        (line.mealAllowance || 0).toFixed(2),
+        (line.lafhaAmount || 0).toFixed(2),
+        (line.vehicleAmount || 0).toFixed(2),
       ]
         .map((cell) => csvEscape(cell))
         .join(","),
@@ -288,6 +348,13 @@ export function payrollSummaryCsv(
         total.faresAmount.toFixed(2),
         total.superCheck.toFixed(2),
         "",
+        "",
+        "",
+        "",
+        "",
+        (total.mealAllowance || 0).toFixed(2),
+        (total.lafhaAmount || 0).toFixed(2),
+        (total.vehicleAmount || 0).toFixed(2),
       ]
         .map((cell) => csvEscape(cell))
         .join(","),

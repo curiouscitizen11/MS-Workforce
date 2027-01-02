@@ -31,3 +31,23 @@ test("sign in as the demo admin once", async ({ page }) => {
   await page.waitForURL("**/portal/admin")
   await page.context().storageState({ path: path.join(dir, "admin.json") })
 })
+
+async function loginBuilder(page: import("@playwright/test").Page, who: RegExp) {
+  await page.goto("/portal/builder/login")
+  await page.getByRole("button", { name: who }).click()
+  await page.getByRole("button", { name: "Send code" }).click()
+  await page.locator("#code").fill(await readDemoCode(page))
+  await page.waitForURL("**/portal/builder")
+}
+
+test("sign in as the demo builder A once", async ({ page }) => {
+  mkdirSync(dir, { recursive: true })
+  await loginBuilder(page, /Alex Chen/)
+  await page.context().storageState({ path: path.join(dir, "builder-a.json") })
+})
+
+test("sign in as the demo builder B once", async ({ page }) => {
+  mkdirSync(dir, { recursive: true })
+  await loginBuilder(page, /Jordan Hale/)
+  await page.context().storageState({ path: path.join(dir, "builder-b.json") })
+})

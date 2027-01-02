@@ -64,6 +64,11 @@ function LineCard({ line }: { line: MarginLine }) {
         Charge {formatMoney(line.chargeExGst)} ex GST · margin {formatMoney(line.margin)} ({line.marginPercent.toFixed(2)}%)
         {line.provisional ? " provisional" : ""}
       </p>
+      {line.overtimeHours ? <p>Overtime {formatHours(line.overtimeHours)} hrs</p> : null}
+      {line.penaltyHours ? <p>Meal-break penalty {formatHours(line.penaltyHours)} hrs</p> : null}
+      {line.mealAllowance ? <p>Meal allowance {formatMoney(line.mealAllowance)}</p> : null}
+      {line.lafhaAmount ? <p>Living away {formatMoney(line.lafhaAmount)}</p> : null}
+      {line.vehicleAmount ? <p>Own vehicle {formatMoney(line.vehicleAmount)}</p> : null}
       {line.flags.length ? <p className="mt-1 text-xs text-navy/70">{line.flags.join(" · ")}</p> : null}
       {line.penaltyNote ? <p className="mt-1 text-xs font-semibold">{line.penaltyNote}</p> : null}
     </li>

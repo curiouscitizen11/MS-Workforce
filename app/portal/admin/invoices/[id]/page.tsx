@@ -1,10 +1,13 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
+import { AdminInvoiceIssueForm } from "@/components/portal/AdminInvoiceIssueForm"
 import { DemoBanner, Heading } from "@/components/portal/ui"
+import { builderInvoiceStatus, invoiceIsIssuedLike, plannedDueFromMonday } from "@/lib/portal/builder-invoices"
 import { isMock } from "@/lib/portal/config"
-import { formatAuDate, formatSydneyDateTime } from "@/lib/portal/dates"
+import { formatAuDate, formatSydneyDateTime, sydneyToday } from "@/lib/portal/dates"
 import { formatHours } from "@/lib/portal/hours"
+import { queriesForInvoice } from "@/lib/portal/invoice-lifecycle"
 import { formatMoney } from "@/lib/portal/invoices"
 import { requireAdmin } from "@/lib/portal/session"
 import { getStore } from "@/lib/portal/store"
@@ -18,30 +21,49 @@ export default async function AdminInvoiceDetailPage({ params }: { params: Promi
   const store = await getStore()
   const draft = await store.invoiceDrafts.get(id)
   if (!draft) notFound()
+  const queries = await queriesForInvoice(store, draft.id)
+  const issued = invoiceIsIssuedLike(draft)
+  const status = draft.status === "void" ? "VOID" : builderInvoiceStatus(draft, sydneyToday())
   return (
     <div className="space-y-4">
       <DemoBanner mock={isMock()} />
       <Heading
-        kicker="Draft invoice"
+        kicker={issued ? "Invoice" : "Draft invoice"}
         title={draft.builderName}
         text={"Pay week " + formatAuDate(draft.payWeekStart) + " to " + formatAuDate(draft.payWeekEnd) + ". Xero issues the final invoice."}
       />
       <p>
-        <span className="portal-chip portal-chip-pending">{draft.status === "void" ? "VOID" : "DRAFT"}</span>
+        <span className="portal-chip portal-chip-pending">{status === "Draft" ? "DRAFT" : status}</span>
       </p>
       <dl className="space-y-2 rounded-2xl border border-navy/10 bg-white p-3 text-sm">
         <div>
           <dt className="text-navy/70">Draft number</dt>
           <dd className="font-semibold">{draft.draftNumber}</dd>
         </div>
+        {draft.xeroInvoiceNumber ? (
+          <div>
+            <dt className="text-navy/70">Xero invoice number</dt>
+            <dd className="font-semibold">{draft.xeroInvoiceNumber}</dd>
+          </div>
+        ) : null}
         <div>
-          <dt className="text-navy/70">Invoice date</dt>
-          <dd className="font-semibold">{formatAuDate(draft.invoiceDate)} (Thursday)</dd>
+          <dt className="text-navy/70">{issued ? "Issue date" : "Draft date"}</dt>
+          <dd className="font-semibold">
+            {issued && draft.issueDate ? formatAuDate(draft.issueDate) : formatAuDate(draft.invoiceDate) + " (Thursday)"}
+          </dd>
         </div>
         <div>
           <dt className="text-navy/70">Due date</dt>
-          <dd className="font-semibold">{formatAuDate(draft.dueDate)} (14 days)</dd>
+          <dd className="font-semibold">
+            {issued ? formatAuDate(draft.dueDate) + " (14 days)" : formatAuDate(plannedDueFromMonday(draft.payWeekEnd)) + " (14 days from Monday send)"}
+          </dd>
         </div>
+        {draft.paidOn ? (
+          <div>
+            <dt className="text-navy/70">Paid</dt>
+            <dd className="font-semibold">{formatAuDate(draft.paidOn)}</dd>
+          </div>
+        ) : null}
         <div>
           <dt className="text-navy/70">Created</dt>
           <dd className="font-semibold">
@@ -55,18 +77,24 @@ export default async function AdminInvoiceDetailPage({ params }: { params: Promi
       </dl>
       <ul className="space-y-2">
         {draft.lines.map((line) => (
-          <li key={line.timesheetId} className="rounded-2xl bg-white px-3 py-3 text-sm">
+          <li key={line.lineId || line.timesheetId + (line.kind || "")} className="rounded-2xl bg-white px-3 py-3 text-sm">
             <p className="font-semibold">
               {line.workerName} · {formatAuDate(line.workDate)}
+              {line.kind && line.kind !== "ordinary" ? " · " + line.description.split(", ").slice(-1)[0] : ""}
             </p>
             <p className="text-navy/80">
-              {line.start}–{line.finish} · {formatHours(line.hoursWorked)} hrs worked
-              {line.hoursBilled !== line.hoursWorked
-                ? " → " + formatHours(line.hoursBilled) + " hrs billed" + (line.minimumApplied ? " (4-hr minimum)" : " (30-min increment)")
-                : " · " + formatHours(line.hoursBilled) + " hrs billed"}
+              {line.kind === "meal-allowance" || line.kind === "fares" || line.kind === "lafha" || line.kind === "vehicle"
+                ? line.description
+                : line.start +
+                  "–" +
+                  line.finish +
+                  " · " +
+                  formatHours(line.hoursBilled) +
+                  (line.kind === "ordinary" || !line.kind ? " hrs billed" : " hrs") +
+                  (line.minimumApplied ? " (4-hr minimum)" : "")}
             </p>
             <p className="font-semibold">
-              {formatMoney(line.unitAmount)} × {formatHours(line.hoursBilled)} = {formatMoney(line.lineAmount)} ex GST
+              {formatMoney(line.unitAmount)} × {line.kind === "meal-allowance" || line.kind === "fares" ? "1" : formatHours(line.hoursBilled)} = {formatMoney(line.lineAmount)} ex GST
             </p>
             {line.flags.length ? <p className="mt-1 text-xs text-navy/70">{line.flags.join(" · ")}</p> : null}
           </li>
@@ -77,11 +105,12 @@ export default async function AdminInvoiceDetailPage({ params }: { params: Promi
         <p>GST 10% (GST on Income): {formatMoney(draft.gst)}</p>
         <p className="font-semibold">Total incl GST: {formatMoney(draft.total)}</p>
       </section>
+      {draft.status !== "void" ? <AdminInvoiceIssueForm draft={draft} queries={queries} /> : null}
       <a className="pill pill-line-dark w-full" href={"/api/portal/admin/invoices/" + draft.id + "/pdf"}>
         Download PDF
       </a>
       {draft.status !== "void" ? (
-        <a className="pill pill-teal w-full" href={"/api/portal/admin/invoices/" + draft.id + "/csv"}>
+        <a className="pill pill-line-dark w-full" href={"/api/portal/admin/invoices/" + draft.id + "/csv"}>
           Download Xero invoice CSV
         </a>
       ) : (

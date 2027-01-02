@@ -12,6 +12,10 @@ export function TimesheetAdmin({
   finish,
   breakMinutes,
   breakStart,
+  workThrough,
+  cribTaken,
+  lafhaDays,
+  vehicleKm,
   status,
   signed,
   siteContactStatus,
@@ -22,6 +26,10 @@ export function TimesheetAdmin({
   finish: string
   breakMinutes: number
   breakStart?: string
+  workThrough?: string
+  cribTaken?: boolean | null
+  lafhaDays?: number
+  vehicleKm?: number
   status: string
   signed: boolean
   siteContactStatus?: string
@@ -32,6 +40,10 @@ export function TimesheetAdmin({
   const [finishValue, setFinishValue] = useState(finish)
   const [choice, setChoice] = useState<0 | 30>(breakMinutes === 0 ? 0 : STANDARD_BREAK_MINUTES)
   const [breakAt, setBreakAt] = useState(breakStart || "")
+  const [through, setThrough] = useState(workThrough || "")
+  const [crib, setCrib] = useState(cribTaken === false ? "no" : "yes")
+  const [lafha, setLafha] = useState(String(lafhaDays || 0))
+  const [km, setKm] = useState(String(vehicleKm || 0))
   const [error, setError] = useState("")
   const [phoneNote, setPhoneNote] = useState("")
   const [siteStatus, setSiteStatus] = useState(siteContactStatus || "pending")
@@ -44,7 +56,7 @@ export function TimesheetAdmin({
     const span = finishMin - startMin
     return span > 0 && span < 4 * 60
   }, [startValue, finishValue])
-  const minutes = short && choice === 0 ? 0 : STANDARD_BREAK_MINUTES
+  const minutes = choice === 0 ? 0 : STANDARD_BREAK_MINUTES
 
   return (
     <div className="space-y-3">
@@ -99,6 +111,10 @@ export function TimesheetAdmin({
                   finish: finishValue,
                   breakMinutes: minutes,
                   breakStart: minutes === 0 ? undefined : breakAt,
+                  workThrough: minutes === 0 ? through : undefined,
+                  cribTaken: crib === "no" ? false : true,
+                  lafhaDays: Number(lafha) || 0,
+                  vehicleKm: Number(km) || 0,
                   note: String(data.get("note") || ""),
                 })
           if (!result.ok) setError(result.error)
@@ -113,12 +129,38 @@ export function TimesheetAdmin({
       </div>
       <fieldset>
         <legend className="text-sm font-semibold">Unpaid break</legend>
-        {short ? (
-          <label className="mt-2 flex min-h-12 items-center gap-3 text-sm font-semibold">
-            <input type="radio" name="admin-break" value="0" checked={minutes === 0} onChange={() => setChoice(0)} />
-            No break
-          </label>
+        <label className="mt-2 flex min-h-12 items-center gap-3 text-sm font-semibold">
+          <input type="radio" name="admin-break" value="0" checked={minutes === 0} onChange={() => setChoice(0)} />
+          No break
+        </label>
+        {minutes === 0 && !short ? (
+          <fieldset className="mt-2 space-y-2">
+            <legend className="text-sm font-semibold">Worked through meal break</legend>
+            <label className="flex min-h-12 items-start gap-3 text-sm font-semibold">
+              <input type="radio" name="admin-through" checked={through === "voluntary"} onChange={() => setThrough("voluntary")} />
+              Worker chose to work through
+            </label>
+            <label className="flex min-h-12 items-start gap-3 text-sm font-semibold">
+              <input type="radio" name="admin-through" checked={through === "host-required"} onChange={() => setThrough("host-required")} />
+              Builder/site required work-through
+            </label>
+          </fieldset>
         ) : null}
+        <label className="mt-2 block text-sm font-semibold" htmlFor="admin-crib">
+          Crib break after 2h overtime
+          <select id="admin-crib" className={fieldClass} value={crib} onChange={(event) => setCrib(event.target.value)}>
+            <option value="yes">Taken</option>
+            <option value="no">Missed</option>
+          </select>
+        </label>
+        <label className="mt-2 block text-sm font-semibold" htmlFor="admin-lafha">
+          Living-away days
+          <input id="admin-lafha" className={fieldClass} value={lafha} onChange={(event) => setLafha(event.target.value)} />
+        </label>
+        <label className="mt-2 block text-sm font-semibold" htmlFor="admin-km">
+          Own-vehicle km
+          <input id="admin-km" className={fieldClass} value={km} onChange={(event) => setKm(event.target.value)} />
+        </label>
         <label className="mt-2 flex min-h-12 items-center gap-3 text-sm font-semibold">
           <input type="radio" name="admin-break" value="30" checked={minutes === STANDARD_BREAK_MINUTES} onChange={() => setChoice(STANDARD_BREAK_MINUTES)} />
           30-minute break

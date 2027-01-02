@@ -5,7 +5,7 @@ import { PortalNav } from "@/components/portal/Nav"
 import { SideMenu } from "@/components/portal/SideMenu"
 import { hidePortalChrome } from "@/lib/portal/chrome"
 
-export function PortalHeaderSlot({ name, role }: { name: string; role: "worker" | "admin" }) {
+export function PortalHeaderSlot({ name, role }: { name: string; role: "worker" | "admin" | "builder" }) {
   const pathname = usePathname() || ""
   if (hidePortalChrome(pathname)) return <span className="portal-header-side" />
   return <SideMenu name={name} role={role} />

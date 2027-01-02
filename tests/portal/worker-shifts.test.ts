@@ -23,12 +23,12 @@ describe("0-min break preset", () => {
     })
     expect(applyBreakPreset(30, "")).toEqual({ breakMinutes: 30, breakStart: "12:00", warning: null })
     expect(applyBreakPreset(0, "12:00", { start: "07:00", finish: "15:30" })).toEqual({
-      breakMinutes: 30,
-      breakStart: "12:00",
-      warning: "Shifts of 4 hours or more need a 30-minute unpaid break.",
+      breakMinutes: 0,
+      breakStart: "",
+      warning: null,
     })
     expect(breakChoiceProblem({ start: "07:00", finish: "10:30", breakMinutes: 0 })).toBeNull()
-    expect(breakChoiceProblem({ start: "07:00", finish: "15:30", breakMinutes: 0 })).toMatch(/4 hours/)
+    expect(breakChoiceProblem({ start: "07:00", finish: "15:30", breakMinutes: 0, workThrough: "voluntary" })).toBeNull()
   })
 
   it("shows the No break preset on the worker hours form", async () => {
@@ -58,7 +58,7 @@ describe("0-min break preset", () => {
     expect(html).not.toContain("45 min")
     expect(html).not.toContain("60 min")
     expect(html).toContain('data-testid="break-presets"')
-    expect(html).toContain("Short shifts can use no break")
+    expect(html).toContain("Short shifts default to no break")
   })
 
   it("explains the 30-minute rule on a long shift form", async () => {
@@ -86,7 +86,7 @@ describe("0-min break preset", () => {
     expect(html).toContain("No break (0 min)")
     expect(html).toContain("30 min")
     expect(html).not.toContain("45 min")
-    expect(html).toContain("Shifts of 4 hours or more need a 30-minute unpaid break.")
+    expect(html).toContain("Any shift length may be submitted with no break.")
   })
 })
 
@@ -100,7 +100,7 @@ describe("worker My Shifts scoping", () => {
     expect(sam.length).toBeGreaterThan(0)
     expect(sam.every((row) => row.id.startsWith("ts-sam") || row.site.includes("Brookvale") || row.status)).toBe(true)
     expect(sam.some((row) => row.id === "ts-priya-away")).toBe(false)
-    expect(priya.every((row) => row.id === "ts-priya-away")).toBe(true)
+    expect(priya.every((row) => row.id === "ts-priya-away" || row.id === "ts-priya-ot")).toBe(true)
     expect(sam[0]?.workDateLabel).toMatch(/\d{1,2} \w{3} \d{4}/)
     expect(sam[0]?.stampedLabel).toMatch(/^Approved /)
     expect(sam[0]?.stampedLabel).toMatch(/AEDT|AEST|am|pm/)

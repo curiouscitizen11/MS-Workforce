@@ -2,7 +2,7 @@ import { formatAuDate } from "@/lib/portal/dates"
 import { newId } from "@/lib/portal/id"
 import {
   billedHours,
-  buildInvoiceLine,
+  buildInvoiceLines,
   builderForPlacement,
   builderReplyFromSheets,
   dueDateForInvoice,
@@ -100,9 +100,10 @@ export async function createDraftInvoices(
     for (const sheet of group.sheets.sort((left, right) => left.workDate.localeCompare(right.workDate) || left.workerName.localeCompare(right.workerName))) {
       const input = invoiceLineInputFromSheet(sheet, roleForSheet(sheet, placements, offers))
       if ("error" in input) return fail(input.error)
-      const line = buildInvoiceLine(input)
-      if ("error" in line) return fail(line.error)
-      lines.push(line)
+      const builder = builders.find((row) => row.id === group.builderId)
+      const built = buildInvoiceLines({ ...input, billFares: Boolean(builder?.billFares), faresDay: 1 })
+      if ("error" in built) return fail(built.error)
+      lines.push(...built)
     }
     const totals = invoiceTotals(lines)
     const draft: InvoiceDraft = {
@@ -152,8 +153,8 @@ export async function voidDraftInvoice(
   const draft = await store.invoiceDrafts.get(draftId)
   if (!draft) return fail("That draft invoice was not found.")
   if (draft.status === "void") return fail("That draft invoice is already void.")
-  if (draft.status === "entered-in-xero") {
-    return fail("This invoice is already in Xero. Use a credit note or the next invoice, never a silent void.")
+  if (draft.status === "entered-in-xero" || draft.status === "issued" || draft.status === "paid") {
+    return fail("This invoice is already issued. Unlock it only to correct the issued details. Use a credit note in Xero, never a silent void.")
   }
   const note = reason.trim()
   if (!note) return fail("Add a reason for voiding this draft.")

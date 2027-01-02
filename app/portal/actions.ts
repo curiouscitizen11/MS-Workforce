@@ -45,6 +45,12 @@ import {
   verifyWorker,
   type Ctx,
 } from "@/lib/portal/services"
+import {
+  createBuilderLogin,
+  requestBuilderEmailOtp,
+  setBuilderLoginStatus,
+  verifyBuilderEmailOtp,
+} from "@/lib/portal/builder-auth"
 import { approveHeadshot as approveHeadshotRecord, rejectHeadshot as rejectHeadshotRecord, saveHeadshot } from "@/lib/portal/headshot"
 import { toE164 } from "@/lib/portal/phone"
 import {
@@ -55,6 +61,8 @@ import {
   readJoinDraft,
   readOtpCookie,
   readPendingWorkerId,
+  readActor,
+  readBuilderSession,
   readSession,
   requireAdmin,
   writeEmailCookie,
@@ -178,8 +186,42 @@ export async function sendMagicLink(email: string, confirmEmail: string) {
   return requestMagicLink(await ctx(), { email, confirmEmail, origin: siteOrigin() })
 }
 
+export async function sendBuilderEmailLoginCode(email: string) {
+  const result = await requestBuilderEmailOtp(await ctx(), { email, ip: await ip() })
+  if (result.ok) {
+    const target = email.trim().toLowerCase()
+    await writeEmailCookie(target)
+    await rememberDemoOtp(target)
+  }
+  return result
+}
+
+export async function checkBuilderEmailLoginCode(email: string, code: string) {
+  await restoreDemoOtp()
+  const result = await verifyBuilderEmailOtp(await ctx(), { email, code })
+  if (!result.ok) {
+    await rememberDemoOtp(email.trim().toLowerCase())
+    return result
+  }
+  await clearOtpCookie()
+  await writeSessionCookie(result.session)
+  await clearPendingCookie()
+  refresh()
+  return { ok: true as const, next: "/portal/builder" }
+}
+
+export async function createBuilderLoginAction(input: { builderId: string; name: string; email: string }) {
+  const current = await requireAdmin()
+  return createBuilderLogin(await ctx(), current.worker.id, input)
+}
+
+export async function setBuilderLoginStatusAction(input: { accountId: string; status: "Active" | "Disabled" }) {
+  const current = await requireAdmin()
+  return setBuilderLoginStatus(await ctx(), current.worker.id, input)
+}
+
 export async function logOut() {
-  const current = await readSession()
+  const current = await readActor()
   if (current) {
     const store = await getStore()
     await store.sessions.remove(current.session.id)
@@ -407,6 +449,10 @@ export async function lodgeTimesheet(input: {
   finish: string
   breakMinutes: number
   breakStart?: string
+  workThrough?: string | null
+  laterBreakStart?: string
+  lafhaDays?: number
+  vehicleKm?: number
   tasks?: string | string[]
   taskNote?: string
   incident: boolean
@@ -433,7 +479,21 @@ export async function lodgeTimesheet(input: {
   return result
 }
 
-export async function adjustTimesheet(sheetId: string, patch: { start: string; finish: string; breakMinutes: number; breakStart?: string; note?: string }) {
+export async function adjustTimesheet(
+  sheetId: string,
+  patch: {
+    start: string
+    finish: string
+    breakMinutes: number
+    breakStart?: string
+    workThrough?: string | null
+    laterBreakStart?: string
+    cribTaken?: boolean | null
+    lafhaDays?: number
+    vehicleKm?: number
+    note?: string
+  },
+) {
   const current = await readSession()
   if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
   const result = await correctTimesheet(await ctx(), current.worker.id, sheetId, patch)
@@ -532,6 +592,10 @@ export async function saveMissedTimesheet(input: {
   finish: string
   breakMinutes: number
   breakStart?: string
+  workThrough?: string | null
+  cribTaken?: boolean | null
+  lafhaDays?: number
+  vehicleKm?: number
   reason: string
 }) {
   const current = await readSession()
@@ -638,6 +702,79 @@ export async function signOutWorker(workerId: string) {
   const current = await readSession()
   if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
   return revokeSessions(await ctx(), current.worker.id, workerId)
+}
+
+export async function markAdminInvoiceIssued(
+  draftId: string,
+  input: { xeroInvoiceNumber: string; issueDate: string; dueDate?: string },
+) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const { markInvoiceIssued } = await import("@/lib/portal/invoice-lifecycle")
+  const result = await markInvoiceIssued(await getStore(), current.worker.id, draftId, input, new Date())
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/invoices")
+    revalidatePath("/portal/admin/invoices/" + draftId)
+    revalidatePath("/portal/builder/invoices")
+  }
+  return result.ok ? { ok: true as const } : result
+}
+
+export async function markAdminInvoicePaid(draftId: string, paidOn: string) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const { markInvoicePaid } = await import("@/lib/portal/invoice-lifecycle")
+  const result = await markInvoicePaid(await getStore(), current.worker.id, draftId, paidOn, new Date())
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/invoices/" + draftId)
+    revalidatePath("/portal/builder/invoices")
+  }
+  return result.ok ? { ok: true as const } : result
+}
+
+export async function unlockAdminInvoice(draftId: string, reason: string) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const { unlockIssuedInvoice } = await import("@/lib/portal/invoice-lifecycle")
+  const result = await unlockIssuedInvoice(await getStore(), current.worker.id, draftId, reason, new Date())
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/invoices/" + draftId)
+  }
+  return result.ok ? { ok: true as const } : result
+}
+
+export async function resolveAdminInvoiceQuery(queryId: string) {
+  const current = await readSession()
+  if (!current || current.worker.role !== "admin") return { ok: false as const, error: "Marek's login is required." }
+  const { resolveInvoiceQuery } = await import("@/lib/portal/invoice-lifecycle")
+  const result = await resolveInvoiceQuery(await getStore(), current.worker.id, queryId, new Date())
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/admin/invoices/" + result.query.invoiceId)
+  }
+  return result.ok ? { ok: true as const } : result
+}
+
+export async function submitBuilderInvoiceQuery(input: { invoiceId: string; note: string; lineId?: string; timesheetId?: string }) {
+  const current = await readBuilderSession()
+  if (!current) return { ok: false as const, error: "Builder login is required." }
+  const { submitInvoiceQuery } = await import("@/lib/portal/invoice-lifecycle")
+  const result = await submitInvoiceQuery(
+    await getStore(),
+    current.account.id,
+    current.account.builderId,
+    input,
+    new Date(),
+  )
+  if (result.ok) {
+    refresh()
+    revalidatePath("/portal/builder/invoices/" + input.invoiceId)
+    revalidatePath("/portal/admin/invoices/" + input.invoiceId)
+  }
+  return result.ok ? { ok: true as const } : result
 }
 
 export async function devMode() {

@@ -1,5 +1,7 @@
+import { WEEKEND_PH_NOTE } from "@/lib/portal/award"
 import { addDays, formatAuDate } from "@/lib/portal/dates"
 import { weekContaining } from "@/lib/portal/pay"
+import { splitTimesheetPay } from "@/lib/portal/pay-split"
 import { isNswPublicHoliday } from "@/lib/portal/public-holidays"
 import { roundHalfUpCents, weekdayIndex } from "@/lib/portal/rate-cards"
 import type {
@@ -7,6 +9,7 @@ import type {
   BuilderReplyStatus,
   InvoiceDraft,
   InvoiceLine,
+  InvoiceLineKind,
   Placement,
   RateSnapshot,
   Timesheet,
@@ -60,6 +63,15 @@ export type InvoiceLineInput = {
   finish: string
   hoursWorked: number
   snapshot: RateSnapshot
+  breakMinutes?: number
+  breakStart?: string
+  laterBreakStart?: string
+  workThrough?: string | null
+  cribTaken?: boolean | null
+  lafhaDays?: number
+  vehicleKm?: number
+  billFares?: boolean
+  faresDay?: number
 }
 
 export function formatBillHours(hours: number): string {
@@ -169,17 +181,10 @@ export function resolveInvoiceCharge(
     }
   }
   if (overtime) {
-    if (snapshot.overtimeChargeRate && snapshot.overtimeChargeRate > 0) {
-      return {
-        unitAmount: snapshot.overtimeChargeRate,
-        provisional: false,
-        rateNote: "Overtime charge rate applied",
-      }
-    }
     return {
       unitAmount: ordinaryCharge(snapshot),
-      provisional: true,
-      rateNote: "OVERTIME – provisional ordinary rate, check before Xero",
+      provisional: false,
+      rateNote: "Weekday overtime is billed on separate lines",
     }
   }
   return { unitAmount: ordinaryCharge(snapshot), provisional: false, rateNote: "" }
@@ -215,20 +220,23 @@ export function lineDescription(input: InvoiceLineInput, hoursBilled: number, fl
   return parts.join(", ")
 }
 
-export function buildInvoiceLine(input: InvoiceLineInput): InvoiceLine | { error: string } {
-  if (!input.snapshot || !(input.snapshot.chargeRateUsed > 0) || !(input.snapshot.payRateUsed > 0)) {
-    return { error: "Timesheet " + input.timesheetId + " has no locked charge rate. Never invoice at $0." }
-  }
-  const hoursWorked = roundHalfUpCents(input.hoursWorked)
-  const hoursBilled = billedHours(hoursWorked)
-  if (!(hoursBilled > 0)) return { error: "Timesheet " + input.timesheetId + " has no hours to bill." }
-  const charge = resolveInvoiceCharge(input.workDate, hoursBilled, input.snapshot)
-  if (!(charge.unitAmount > 0)) {
-    return { error: "Timesheet " + input.timesheetId + " resolved to a $0 charge rate. Never invoice at $0." }
-  }
-  const flags = flagsForLine(input.workDate, hoursWorked, hoursBilled, charge.provisional, charge.rateNote)
-  const lineAmount = roundHalfUpCents(hoursBilled * charge.unitAmount)
+function baseLine(
+  input: InvoiceLineInput,
+  kind: InvoiceLineKind,
+  hoursWorked: number,
+  hoursBilled: number,
+  unitAmount: number,
+  flags: string[],
+  provisional: boolean,
+  extraDescription?: string,
+): InvoiceLine {
+  const lineAmount = roundHalfUpCents(hoursBilled * unitAmount)
+  const description = extraDescription
+    ? [input.workerName, input.role, formatAuDate(input.workDate), extraDescription].join(", ")
+    : lineDescription(input, hoursBilled, flags)
   return {
+    lineId: input.timesheetId + ":" + kind,
+    kind,
     timesheetId: input.timesheetId,
     workerId: input.workerId,
     workerName: input.workerName,
@@ -239,11 +247,128 @@ export function buildInvoiceLine(input: InvoiceLineInput): InvoiceLine | { error
     finish: input.finish,
     hoursWorked,
     hoursBilled,
+    unitAmount,
+    lineAmount,
+    flags,
+    provisional,
+    minimumApplied: hoursWorked > 0 && hoursWorked < MINIMUM_BILLED_HOURS && kind === "ordinary",
+    description,
+  }
+}
+
+export function buildInvoiceLines(input: InvoiceLineInput): InvoiceLine[] | { error: string } {
+  if (!input.snapshot || !(input.snapshot.chargeRateUsed > 0) || !(input.snapshot.payRateUsed > 0)) {
+    return { error: "Timesheet " + input.timesheetId + " has no locked charge rate. Never invoice at $0." }
+  }
+  const hoursWorked = roundHalfUpCents(input.hoursWorked)
+  const hoursBilled = billedHours(hoursWorked)
+  if (!(hoursBilled > 0)) return { error: "Timesheet " + input.timesheetId + " has no hours to bill." }
+  const split = splitTimesheetPay({
+    workDate: input.workDate,
+    start: input.start,
+    finish: input.finish,
+    breakMinutes: input.breakMinutes ?? 30,
+    breakStart: input.breakStart,
+    laterBreakStart: input.laterBreakStart,
+    hoursWorked,
+    workThrough: input.workThrough,
+    cribTaken: input.cribTaken,
+    lafhaDays: input.lafhaDays,
+    vehicleKm: input.vehicleKm,
+    snapshot: input.snapshot,
+    faresDay: input.billFares ? input.faresDay || 1 : 0,
+  })
+  const charge = resolveInvoiceCharge(input.workDate, hoursBilled, input.snapshot)
+  if (!(charge.unitAmount > 0) && split.ordinaryHours > 0) {
+    return { error: "Timesheet " + input.timesheetId + " resolved to a $0 charge rate. Never invoice at $0." }
+  }
+  const flags = flagsForLine(input.workDate, hoursWorked, hoursBilled, charge.provisional, charge.rateNote)
+  if (split.weekendOrHoliday && !flags.includes(WEEKEND_PH_NOTE)) flags.push(WEEKEND_PH_NOTE)
+  const lines: InvoiceLine[] = []
+  const ordinaryRate = charge.provisional || weekdayIndex(input.workDate) === 0 || weekdayIndex(input.workDate) === 6 || isNswPublicHoliday(input.workDate)
+    ? charge.unitAmount
+    : split.ordinaryChargeRate
+  if (split.ordinaryHours > 0) {
+    lines.push(baseLine(input, "ordinary", hoursWorked, split.ordinaryHours, ordinaryRate, flags, charge.provisional))
+  }
+  if (split.overtimeFirstHours > 0) {
+    lines.push(
+      baseLine(
+        input,
+        "overtime-first",
+        hoursWorked,
+        split.overtimeFirstHours,
+        split.otFirstChargeRate,
+        ["Overtime first 2 hours"],
+        false,
+        "Overtime first 2 hours",
+      ),
+    )
+  }
+  if (split.overtimeAfterHours > 0) {
+    lines.push(
+      baseLine(
+        input,
+        "overtime-after",
+        hoursWorked,
+        split.overtimeAfterHours,
+        split.otAfterChargeRate,
+        ["Overtime after 2 hours"],
+        false,
+        "Overtime after 2 hours",
+      ),
+    )
+  }
+  if (split.penaltyHours > 0) {
+    lines.push(
+      baseLine(
+        input,
+        "meal-penalty",
+        hoursWorked,
+        split.penaltyHours,
+        split.penaltyChargeRate,
+        ["Host-required meal-break penalty"],
+        false,
+        "Meal-break penalty (host required)",
+      ),
+    )
+  }
+  if (split.cribExtraHours > 0) {
+    lines.push(
+      baseLine(input, "crib", hoursWorked, split.cribExtraHours, split.ordinaryChargeRate, ["Missed crib break"], false, "Missed crib break 20 min"),
+    )
+  }
+  if (split.mealAllowance > 0) {
+    lines.push(baseLine(input, "meal-allowance", hoursWorked, 1, split.mealAllowance, ["Meal allowance at cost"], false, "Meal allowance"))
+  }
+  if (input.billFares && split.faresAmount > 0) {
+    lines.push(baseLine(input, "fares", hoursWorked, 1, split.faresAmount, ["Fares billed separately"], false, "Fares and travel"))
+  }
+  if (split.lafhaAmount > 0) {
+    lines.push(baseLine(input, "lafha", hoursWorked, split.lafhaDays, split.lafhaAmount / Math.max(split.lafhaDays, 1), ["Living away at cost"], false, "Living away from home"))
+  }
+  if (split.vehicleAmount > 0) {
+    lines.push(baseLine(input, "vehicle", hoursWorked, split.vehicleKm, 1, ["Own vehicle at cost"], false, "Own vehicle km"))
+  }
+  if (!lines.length) return { error: "Timesheet " + input.timesheetId + " has no hours to bill." }
+  return lines
+}
+
+export function buildInvoiceLine(input: InvoiceLineInput): InvoiceLine | { error: string } {
+  const lines = buildInvoiceLines(input)
+  if ("error" in lines) return lines
+  const ordinary = lines.find((line) => line.kind === "ordinary") || lines[0]
+  if (lines.length === 1) return ordinary
+  const hoursBilled = billedHours(roundHalfUpCents(input.hoursWorked))
+  const charge = resolveInvoiceCharge(input.workDate, hoursBilled, input.snapshot)
+  const flags = flagsForLine(input.workDate, roundHalfUpCents(input.hoursWorked), hoursBilled, charge.provisional, charge.rateNote)
+  const lineAmount = roundHalfUpCents(lines.reduce((sum, line) => sum + line.lineAmount, 0))
+  return {
+    ...ordinary,
+    hoursBilled,
     unitAmount: charge.unitAmount,
     lineAmount,
     flags,
-    provisional: charge.provisional,
-    minimumApplied: hoursWorked > 0 && hoursWorked < MINIMUM_BILLED_HOURS,
     description: lineDescription(input, hoursBilled, flags),
   }
 }
@@ -282,6 +407,13 @@ export function invoiceLineInputFromSheet(
     finish: sheet.finish,
     hoursWorked: sheet.totalHours,
     snapshot: sheet.rateSnapshot,
+    breakMinutes: sheet.breakMinutes,
+    breakStart: sheet.breakStart,
+    laterBreakStart: sheet.laterBreakStart,
+    workThrough: sheet.workThrough,
+    cribTaken: sheet.cribTaken,
+    lafhaDays: sheet.lafhaDays,
+    vehicleKm: sheet.vehicleKm,
   }
 }
 

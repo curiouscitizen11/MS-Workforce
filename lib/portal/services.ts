@@ -47,7 +47,7 @@ import {
   requiredPhotoSlots,
   slotsFromWorker,
 } from "@/lib/portal/ticket-photos"
-import { breakChoiceProblem, hoursSignStamp, hoursWarnings, onQuarterHour, paidHours } from "@/lib/portal/hours"
+import { breakChoiceProblem, hoursSignStamp, hoursWarnings, isWorkThroughChoice, onQuarterHour, paidHours } from "@/lib/portal/hours"
 import { contactAsk, contactSentence } from "@/lib/portal/business-phone"
 import { olderThanDays, payWeek, timesheetIsSigned, timesheetReminder, weekContaining } from "@/lib/portal/pay"
 import { includeInThursdaySiteEmail, siteHoursEmailLine, timesheetCountsAsSigned } from "@/lib/portal/unsigned"
@@ -85,6 +85,8 @@ import {
   type SiteContactStatus,
   type Timesheet,
   type Worker,
+  type ClientBreakRule,
+  type WorkThroughChoice,
 } from "@/lib/portal/types"
 import { lookupFromTimesheet, resolveRateCard, snapshotFromRate } from "@/lib/portal/rate-cards"
 import { appendCorrection, preserveOriginalSigned } from "@/lib/portal/timesheet-history"
@@ -177,7 +179,7 @@ async function notifyMobile(ctx: Ctx, person: { mobile: string; email?: string }
 
 const ALREADY_JOINED = "Looks like you've already joined. Log in instead."
 
-async function issueOtp(
+export async function issueOtp(
   ctx: Ctx,
   target: string,
   channel: "sms" | "email",
@@ -220,7 +222,7 @@ async function findWorkersByEmail(ctx: Ctx, email: string) {
   return (await ctx.store.workers.all()).filter((worker) => worker.email?.toLowerCase() === wanted)
 }
 
-async function consumeOtp(ctx: Ctx, mobile: string, code: string) {
+export async function consumeOtp(ctx: Ctx, mobile: string, code: string) {
   const challenges = (await ctx.store.challenges.all())
     .filter((item) => item.target === mobile && !item.consumedAt)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
@@ -1229,6 +1231,11 @@ export async function submitTimesheet(
     breakMinutes: number
     breakStart?: string
     breakNote?: string
+    workThrough?: string | null
+    laterBreakStart?: string
+    cribTaken?: boolean | null
+    lafhaDays?: number
+    vehicleKm?: number
     tasks?: string | string[]
     taskNote?: string
     incident: boolean
@@ -1274,6 +1281,7 @@ export async function submitTimesheet(
     finish: input.finish,
     breakMinutes,
     breakStart: input.breakStart,
+    workThrough: input.workThrough,
   })
   if (breakProblem) return fail(breakProblem)
   const warnings = hoursWarnings(hours.hours)
@@ -1310,8 +1318,16 @@ export async function submitTimesheet(
     return fail("These hours are approved for pay. " + contactSentence() + ".")
   }
   const nextBreakStart = breakMinutes === 0 ? "" : input.breakStart?.trim() || ""
-  const stamp = hoursSignStamp({ start: input.start, finish: input.finish, breakMinutes, breakStart: nextBreakStart })
-  if (!input.signedHours || input.signedHours !== stamp) {
+  const nextWorkThrough = breakMinutes === 0 && isWorkThroughChoice(input.workThrough) ? input.workThrough : undefined
+  const stamp = hoursSignStamp({
+    start: input.start,
+    finish: input.finish,
+    breakMinutes,
+    breakStart: nextBreakStart,
+    workThrough: nextWorkThrough,
+  })
+  const legacyStamp = input.start + "|" + input.finish + "|" + String(breakMinutes) + "|" + nextBreakStart
+  if (!input.signedHours || (input.signedHours !== stamp && !( !nextWorkThrough && input.signedHours === legacyStamp))) {
     return fail("The signature does not match these hours. Sign again.")
   }
   const hoursChanged =
@@ -1319,7 +1335,8 @@ export async function submitTimesheet(
     existing.start !== input.start ||
     existing.finish !== input.finish ||
     existing.breakMinutes !== breakMinutes ||
-    (existing.breakStart || "") !== nextBreakStart
+    (existing.breakStart || "") !== nextBreakStart ||
+    (existing.workThrough || "") !== (nextWorkThrough || "")
   if (hoursChanged && existing?.signaturePng && input.signaturePng === existing.signaturePng) {
     return fail("The supervisor needs to sign these hours again.")
   }
@@ -1335,6 +1352,12 @@ export async function submitTimesheet(
     finish: input.finish,
     breakMinutes,
     breakStart: breakMinutes === 0 ? undefined : input.breakStart?.trim(),
+    workThrough: nextWorkThrough,
+    laterBreakStart: input.laterBreakStart?.trim() || undefined,
+    cribTaken: existing?.cribTaken === false ? false : true,
+    lafhaDays: input.lafhaDays,
+    vehicleKm: input.vehicleKm,
+    clientBreakRule: await clientBreakRuleForPlacement(ctx, offer.placementRef),
     totalHours: hours.hours,
     tasks,
     taskNote: undefined,
@@ -1383,6 +1406,11 @@ async function saveAwaitingSignOff(
     finish: string
     breakMinutes: number
     breakStart?: string
+    workThrough?: string | null
+    laterBreakStart?: string
+    cribTaken?: boolean | null
+    lafhaDays?: number
+    vehicleKm?: number
     incident: boolean
     incidentNote?: string
     supervisorName: string
@@ -1417,6 +1445,12 @@ async function saveAwaitingSignOff(
     finish: input.finish,
     breakMinutes,
     breakStart: breakMinutes === 0 ? undefined : input.breakStart?.trim(),
+    workThrough: breakMinutes === 0 && isWorkThroughChoice(input.workThrough) ? input.workThrough : undefined,
+    laterBreakStart: input.laterBreakStart?.trim() || undefined,
+    cribTaken: existing?.cribTaken === false ? false : true,
+    lafhaDays: input.lafhaDays,
+    vehicleKm: input.vehicleKm,
+    clientBreakRule: await clientBreakRuleForPlacement(ctx, offer.placementRef),
     totalHours,
     tasks,
     incident: input.incident,
@@ -1455,11 +1489,29 @@ function timeMinutes(value: string) {
   return hour * 60 + minute
 }
 
+async function clientBreakRuleForPlacement(ctx: Ctx, placementRef: string): Promise<ClientBreakRule> {
+  const placement = (await ctx.store.placements.all()).find((row) => row.placementRef === placementRef)
+  if (!placement) return "none"
+  const builder = await ctx.store.builders.get(placement.builderId)
+  return builder?.breakRule === "auto30at8" ? "auto30at8" : "none"
+}
+
 export async function correctTimesheet(
   ctx: Ctx,
   adminId: string,
   sheetId: string,
-  patch: { start: string; finish: string; breakMinutes: number; breakStart?: string; note?: string },
+  patch: {
+    start: string
+    finish: string
+    breakMinutes: number
+    breakStart?: string
+    workThrough?: string | null
+    laterBreakStart?: string
+    cribTaken?: boolean | null
+    lafhaDays?: number
+    vehicleKm?: number
+    note?: string
+  },
 ) {
   const admin = await ctx.store.workers.get(adminId)
   if (!admin || admin.role !== "admin") return fail("Marek's login is required.")
@@ -1474,14 +1526,21 @@ export async function correctTimesheet(
     finish: patch.finish,
     breakMinutes,
     breakStart: patch.breakStart,
+    workThrough: patch.workThrough ?? sheet.workThrough,
   })
   if (breakProblem) return fail(breakProblem)
   const nextBreakStart = breakMinutes === 0 ? "" : patch.breakStart?.trim() || ""
+  const chosenThrough = patch.workThrough ?? sheet.workThrough
+  const nextWorkThrough = breakMinutes === 0 && isWorkThroughChoice(chosenThrough) ? chosenThrough : undefined
   const changed =
     sheet.start !== patch.start ||
     sheet.finish !== patch.finish ||
     sheet.breakMinutes !== breakMinutes ||
-    (sheet.breakStart || "") !== nextBreakStart
+    (sheet.breakStart || "") !== nextBreakStart ||
+    (sheet.workThrough || "") !== (nextWorkThrough || "") ||
+    sheet.cribTaken !== (patch.cribTaken ?? sheet.cribTaken) ||
+    (sheet.lafhaDays || 0) !== (patch.lafhaDays ?? sheet.lafhaDays ?? 0) ||
+    (sheet.vehicleKm || 0) !== (patch.vehicleKm ?? sheet.vehicleKm ?? 0)
   if (!changed) return { ok: true as const, id: sheet.id }
   const reason = patch.note?.trim() || ""
   if (!reason) return fail("Add a reason for this correction.")
@@ -1511,6 +1570,11 @@ export async function correctTimesheet(
       finish: patch.finish,
       breakMinutes,
       breakStart: breakMinutes === 0 ? undefined : patch.breakStart?.trim(),
+      workThrough: nextWorkThrough,
+      laterBreakStart: patch.laterBreakStart?.trim() || sheet.laterBreakStart,
+      cribTaken: patch.cribTaken === undefined ? sheet.cribTaken : patch.cribTaken,
+      lafhaDays: patch.lafhaDays === undefined ? sheet.lafhaDays : patch.lafhaDays,
+      vehicleKm: patch.vehicleKm === undefined ? sheet.vehicleKm : patch.vehicleKm,
       totalHours: hours.hours,
     },
     {
@@ -1634,6 +1698,10 @@ export async function recordMissedTimesheet(
     finish: string
     breakMinutes: number
     breakStart?: string
+    workThrough?: string | null
+    cribTaken?: boolean | null
+    lafhaDays?: number
+    vehicleKm?: number
     reason: string
     tasks?: string
   },
@@ -1665,6 +1733,7 @@ export async function recordMissedTimesheet(
     finish: input.finish,
     breakMinutes,
     breakStart: input.breakStart,
+    workThrough: input.workThrough,
   })
   if (breakProblem) return fail(breakProblem)
   const existing = (await ctx.store.timesheets.all()).find(
@@ -1686,6 +1755,11 @@ export async function recordMissedTimesheet(
     finish: input.finish,
     breakMinutes,
     breakStart: breakMinutes === 0 ? undefined : input.breakStart?.trim(),
+    workThrough: breakMinutes === 0 && isWorkThroughChoice(input.workThrough) ? input.workThrough : undefined,
+    cribTaken: true,
+    lafhaDays: input.lafhaDays,
+    vehicleKm: input.vehicleKm,
+    clientBreakRule: await clientBreakRuleForPlacement(ctx, placementRef),
     totalHours: hours.hours,
     tasks: (input.tasks || "").trim() || "Admin recorded missed hours",
     incident: false,

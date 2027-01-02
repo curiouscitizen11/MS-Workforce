@@ -34,6 +34,14 @@ export function addMonths(isoDate: string, months: number): string {
   )
 }
 
+/** Australian numeric date, for example 25/12/2026. */
+export function formatAuNumericDate(isoDate: string): string {
+  const parsed = parseCalendarDate(isoDate)
+  if (!parsed) return isoDate
+  const [year, month, day] = parsed.split("-")
+  return day + "/" + month + "/" + year
+}
+
 /** Day month year, for example 25 Dec 2026. */
 export function formatAuDate(isoDate: string): string {
   const parsed = parseCalendarDate(isoDate)

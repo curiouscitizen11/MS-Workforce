@@ -55,5 +55,6 @@ describe("fast login", () => {
     const renewed = await renewWorkerSession(ctx, confirmed.session.id)
     expect(renewed.renewed).toBe(false)
     expect(portalHome("admin")).toBe("/portal/admin")
+    expect(portalHome("builder")).toBe("/portal/builder")
   })
 })
