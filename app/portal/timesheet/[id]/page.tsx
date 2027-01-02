@@ -74,7 +74,7 @@ export default async function SignedTimesheetPage({ params }: { params: { id: st
         </div>
         <div className="min-w-0">
           <dt className="text-navy/70">Break</dt>
-          <dd className="break-words font-semibold">{formatBreak(sheet.breakMinutes, sheet.breakStart)}</dd>
+          <dd className="break-words font-semibold">{formatBreak(sheet.breakMinutes, sheet.breakStart, sheet.workThrough)}</dd>
         </div>
       </dl>
       <p className="text-sm">
@@ -137,6 +137,10 @@ export default async function SignedTimesheetPage({ params }: { params: { id: st
           finish={sheet.finish}
           breakMinutes={sheet.breakMinutes}
           breakStart={sheet.breakStart}
+          workThrough={sheet.workThrough}
+          cribTaken={sheet.cribTaken}
+          lafhaDays={sheet.lafhaDays}
+          vehicleKm={sheet.vehicleKm}
           status={sheet.status}
           signed={
             Boolean(sheet.signaturePng && sheet.supervisorName && sheet.supervisorEmail) ||

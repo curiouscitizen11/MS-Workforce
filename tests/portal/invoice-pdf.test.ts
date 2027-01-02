@@ -75,7 +75,7 @@ function sampleDraft(partial: Partial<InvoiceDraft> = {}): InvoiceDraft {
 
 describe("draft invoice PDF", () => {
   it("builds a branded A4 PDF with invoice number, totals, DRAFT badge and no Pty Ltd", async () => {
-    const pdf = await buildInvoicePdf(sampleDraft(), { abn: "Pending registration" })
+    const pdf = await buildInvoicePdf(sampleDraft())
     const header = Buffer.from(pdf.subarray(0, 5)).toString("latin1")
     expect(header).toBe("%PDF-")
     const text = extractPdfText(pdf)
@@ -84,7 +84,7 @@ describe("draft invoice PDF", () => {
     expect(text).toContain("Example Build Co")
     expect(text).toContain("PO-17")
     expect(text).toContain("14/01/2027")
-    expect(text).toContain("28/01/2027")
+    expect(text).toContain("01/02/2027")
     expect(text).toContain("Sam Lee")
     expect(text).toContain("$520.00")
     expect(text).toContain("$52.00")
@@ -93,7 +93,8 @@ describe("draft invoice PDF", () => {
     expect(text).toContain("DRAFT")
     expect(text).toContain("hello@msworkforce.au")
     expect(text).toContain("www.msworkforce.au")
-    expect(text).toContain("Pending registration")
+    expect(text).toContain("Tax invoice details pending registration")
+    expect(text).toContain("DRAFT - not a tax invoice")
     expect(text).not.toContain("Pty Ltd")
     expect(invoicePdfFilename("DRAFT-20270114-001")).toBe("MS-Workforce-Invoice-DRAFT-20270114-001.pdf")
   })
@@ -150,6 +151,31 @@ describe("draft invoice PDF", () => {
     expect(text).toContain("$321.75")
   })
 
+  it("shows quantity instead of hours on allowance lines", async () => {
+    const pdf = await buildInvoicePdf(
+      sampleDraft({
+        lines: [
+          sampleLine(),
+          sampleLine({
+            lineId: "ts-1:meal-allowance",
+            kind: "meal-allowance",
+            hoursBilled: 1,
+            unitAmount: 19.74,
+            lineAmount: 19.74,
+            description: "Meal allowance",
+          }),
+        ],
+        subtotal: 539.74,
+        gst: 53.97,
+        total: 593.71,
+      }),
+    )
+    const text = extractPdfText(pdf)
+    expect(text).toContain("Hours / Qty")
+    expect(text).toContain("1 Tj")
+    expect(text).toContain("$19.74")
+  })
+
   it("normalizes accented worker names to WinAnsi-safe ASCII", async () => {
     expect(pdfSafeText("Smoranč")).toBe("Smoranc")
     expect(pdfSafeText("Dvořák")).toBe("Dvorak")
@@ -163,5 +189,27 @@ describe("draft invoice PDF", () => {
     expect(text).toContain("Jan Dvorak")
     expect(text).not.toContain("Dvo ák")
     expect(text).not.toContain("Dvoák")
+  })
+
+  it("labels an issued PDF with the Xero invoice number and no draft watermark text", async () => {
+    const pdf = await buildInvoicePdf(
+      sampleDraft({
+        status: "issued",
+        xeroInvoiceNumber: "INV-1042",
+        issueDate: "2027-01-18",
+        dueDate: "2027-02-01",
+        locked: true,
+      }),
+    )
+    const text = extractPdfText(pdf)
+    expect(text).toContain("INV-1042")
+    expect(text).toContain("Invoice")
+    expect(text).toContain("INV-1042")
+    expect(text).toContain("18/01/2027")
+    expect(text).toContain("01/02/2027")
+    expect(text).toContain("Tax invoice details pending registration")
+    expect(text).toContain("Payment details pending registration")
+    expect(text).not.toContain("DRAFT - not a tax invoice")
+    expect(text).not.toContain("Pty Ltd")
   })
 })

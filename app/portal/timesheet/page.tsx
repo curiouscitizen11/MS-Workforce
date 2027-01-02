@@ -27,6 +27,13 @@ export default async function TimesheetPage() {
   const today = sydneyToday()
   const offers = (await store.offers.all()).filter((offer) => offer.workerId === worker.id && offer.status === "Accepted")
   const sheets = (await store.timesheets.all()).filter((sheet) => sheet.workerId === worker.id)
+  const placements = await store.placements.all()
+  const builders = await store.builders.all()
+  const breakRuleFor = (placementRef: string) => {
+    const placement = placements.find((row) => row.placementRef === placementRef)
+    const builder = placement ? builders.find((row) => row.id === placement.builderId) : null
+    return builder?.breakRule === "auto30at8" ? ("auto30at8" as const) : ("none" as const)
+  }
   const week = weekContaining(today)
   const days = datesInWeek(week)
   return (
@@ -46,6 +53,7 @@ export default async function TimesheetPage() {
           finish: offer.usualFinish || "15:30",
           signer: offer.timesheetSigner || offer.siteContact || "",
           signerRole: offer.signerRole || "Site supervisor",
+          breakRule: breakRuleFor(offer.placementRef),
         }))}
         savedSheets={sheets.map((sheet) => ({
           offerId: sheet.offerId,
@@ -54,6 +62,7 @@ export default async function TimesheetPage() {
           finish: sheet.finish,
           breakMinutes: sheet.breakMinutes,
           breakStart: sheet.breakStart,
+          workThrough: sheet.workThrough,
           tasks: sheet.tasks,
           taskNote: sheet.taskNote,
           incident: sheet.incident,

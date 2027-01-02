@@ -15,7 +15,11 @@ const workerItems: Item[] = [
   { href: "/portal/help", label: "Help / contact MS Workforce", icon: "help" },
 ]
 
-const builderItems: Item[] = [{ href: "/portal/builder", label: "Home", icon: "home" }]
+const builderItems: Item[] = [
+  { href: "/portal/builder", label: "Home", icon: "home" },
+  { href: "/portal/builder/timesheets", label: "Signed timesheets", icon: "hours" },
+  { href: "/portal/builder/invoices", label: "Invoices", icon: "rates" },
+]
 
 const adminItems: Item[] = [
   { href: "/portal/admin", label: "Home", icon: "home" },
@@ -28,6 +32,7 @@ const adminItems: Item[] = [
   { href: "/portal/admin/payroll", label: "Payroll summary", icon: "hours" },
   { href: "/portal/admin/reports", label: "Margin and hours", icon: "rates" },
   { href: "/portal/admin/builder-logins", label: "Builder logins", icon: "me" },
+  { href: "/portal/admin/clients", label: "Client settings", icon: "rates" },
   { href: "/portal/me", label: "Me", icon: "me" },
   { href: "/portal/me#preferences", label: "Preferences", icon: "preferences" },
 ]

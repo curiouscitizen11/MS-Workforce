@@ -217,11 +217,13 @@ There is no availability calendar. A worker accepts or declines. The street addr
 
 ## Timesheets
 
-The worker types start, finish and break. No GPS. They hand the phone to the supervisor, who signs on the screen. That signature is the approval. Builder logins can see their own active placements. They cannot sign timesheets from the builder home yet. Signing does not send an email. An incident on the timesheet does email you. On Thursday morning the site contact gets an email of the signed hours for the week that ended the day before.
+The worker types start, finish and break. No GPS. Any shift length may be submitted with no unpaid break. A 30-minute unpaid break stays optional. Shifts of 4 hours or less default to no break. On a shift over 5 hours with no break, the worker must choose voluntary work-through or host-required work-through. The supervisor signs on the phone, and that signature covers the break choice. Admin → Client settings sets each builder to no automatic deduction, or a pre-filled 30-minute break on shifts of 8 hours or more. The auto break never removes time actually worked. Signing does not send an email. An incident on the timesheet does email you. On Thursday morning the site contact gets an email of the signed hours for the week that ended the day before.
 
 ## Builder logins
 
-Admin → Builder logins creates a login for one builder contact, linked to one builder record. The contact signs in at `/portal/builder/login` with a 6-digit email code, the same way workers do. A builder can only see that builder's active placements: worker first name and last initial, role, site, start date and status. Rates and worker private details stay hidden. Turn a login off from the same admin page.
+Admin → Builder logins creates a login for one builder contact, linked to one builder record. The contact signs in at `/portal/builder/login` with a 6-digit email code, the same way workers do. A builder can only see that builder's active placements: worker first name and last initial, role, site, start date and status. Signed timesheets for those placements are at `/portal/builder/timesheets`, including a printable week view, supervisor name, signature and signed time. Rates and worker private details stay hidden. Guessed timesheet or placement links return 404. Turn a login off from the same admin page. Weekday overtime, meal allowance and the other award lines from 1 July 2026 sit on draft invoices, payroll summaries and the margin report. Weekend and public-holiday rates are not decided yet.
+
+Builders can open Invoices at `/portal/builder/invoices` for their own company only: week, sites, totals ex GST, GST, total, issue date and due date, plus the separate charge lines. While an invoice is still a draft they can press Check hours and leave a short note. Admin sees the note under Hours checks. No email is sent. After the invoice is sent from Xero, admin marks it Issued with the Xero number and issue date. Due date is 14 days later. Guessed invoice links return 404. Company legal name, ABN, ACN and bank details stay in `lib/portal/company.ts` as blanks until registration.
 
 ## Going live
 

@@ -89,8 +89,8 @@ export function BuilderLoginForm({
         title={step === "code" ? "Check your email" : "Use your email"}
         text={
           step === "code"
-            ? "Enter the 6-digit code we emailed you."
-            : "We'll email a 6-digit code. This login is only for builder contacts."
+            ? "Enter the 6-digit code from your email. It lasts 10 minutes."
+            : "We'll email a 6-digit code."
         }
       />
       {step === "email" ? (
@@ -130,7 +130,7 @@ export function BuilderLoginForm({
         </p>
       ) : null}
       <button className="pill pill-teal w-full" type="submit" disabled={pending}>
-        {pending ? "Please wait" : step === "code" ? "Log in" : "Send code"}
+        {pending ? "Please wait…" : step === "code" ? "Log in" : "Send code"}
       </button>
       {step === "code" ? (
         <button

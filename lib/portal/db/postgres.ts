@@ -106,6 +106,7 @@ export function createPostgresStore(databaseUrl: string): Store {
     placements: byBuilder("placements"),
     rateCards: repo("rateCards"),
     invoiceDrafts: repo("invoiceDrafts"),
+    invoiceQueries: byBuilder("invoiceQueries"),
     payrollExports: repo("payrollExports"),
   }
 }

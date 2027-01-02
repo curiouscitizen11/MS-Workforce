@@ -55,7 +55,7 @@ test.describe("admin weekly loop", () => {
     expect(payrollCsv.status()).toBe(200)
     const payrollText = await payrollCsv.text()
     expect(payrollText.split("\n")[0]).toBe(
-      "payroll_export_id,pay_week_start,pay_week_end,pay_day,worker_id,worker_name,work_date,day,start,finish,break_minutes,hours_worked,hours_paid,minimum_4h_applied,fares_day,day_type,flag,pay_rate_snapshot,gross_pay_check,fares_amount,super_check,timesheet_id",
+      "payroll_export_id,pay_week_start,pay_week_end,pay_day,worker_id,worker_name,work_date,day,start,finish,break_minutes,hours_worked,hours_paid,minimum_4h_applied,fares_day,day_type,flag,pay_rate_snapshot,gross_pay_check,fares_amount,super_check,timesheet_id,ordinary_hours,overtime_first_hours,overtime_after_hours,penalty_hours,meal_allowance,lafha_amount,vehicle_amount",
     )
     expect(payrollText).not.toMatch(/charge_rate|margin|tfn|bank/i)
 
